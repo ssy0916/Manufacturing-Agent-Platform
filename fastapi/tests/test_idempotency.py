@@ -99,6 +99,6 @@ def test_version_conflict_reports_and_does_not_overwrite(client, admin_headers):
         ).fetchone()
     assert (row[0], row[1], row[2]) == (1, 1, "idempotency-test")
     assert _count(
-        "SELECT COUNT(*) FROM document_operation_log WHERE document_id = :id AND action = 'submit'",
+        "SELECT COUNT(*) FROM document_operation_log WHERE document_id = :id AND document_type = 'stock_in' AND action = 'submit'",
         {"id": doc_id},
     ) == 1
