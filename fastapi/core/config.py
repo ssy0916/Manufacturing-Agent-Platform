@@ -41,6 +41,15 @@ class Settings(BaseSettings):
     agent_chat_timeout_seconds: int = 120  # 单轮 SSE 对话总超时(秒)
     agent_max_steps: int = 80              # 单轮对话最大步骤数，防 LLM 死循环
 
+    # 平台演进配置（阶段 0~2 占位，阶段 3 起启用双后端切流）
+    backend_mode: str = "local"          # local: 业务仍由 FastAPI 直连 / remote: 经防腐层调用 SpringBoot
+    backend_remote_domains: str = ""     # 按域切流清单，逗号分隔（如 procurement,production）；空表示全走 local
+    springboot_base_url: str = "http://springboot:8080"  # 阶段 3 SpringBoot REST 地址（先 REST，必要时再 gRPC）
+    springboot_timeout_seconds: float = 10.0
+    checkpoint_db_path: str | None = None  # LangGraph SQLite Checkpointer 独立库，默认 data/ai_checkpoint.db
+    harness_dispatcher_mode: str = "auto"  # auto: 按任务特征自动路由 / langgraph / native
+    mcp_server_enabled: bool = False       # 阶段 2 本地 AI 侧 MCP Server 开关
+
     # 上传文件基础路径
     profile: str  # 上传文件根目录(头像/通用上传都存放于此)
 

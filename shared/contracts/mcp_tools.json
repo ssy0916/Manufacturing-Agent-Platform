@@ -1,0 +1,31 @@
+{
+  "protocol": "wms-mcp-tool-registry",
+  "version": "1.0",
+  "description": "双侧 MCP Server 归属与双轨过渡契约：MCP 是协议，不是安全边界",
+  "servers": {
+    "springboot-business": {
+      "phase": 3,
+      "owner": "SpringBoot mcp-server",
+      "transport": "Streamable HTTP",
+      "capabilities": ["warehouse", "procurement", "production"],
+      "authority": "带事务与审计，业务真相源"
+    },
+    "fastapi-ai": {
+      "phase": 2,
+      "owner": "FastAPI agent/mcp/local_server",
+      "transport": "stdio / Streamable HTTP",
+      "capabilities": ["document_recognition", "statistical_aggregation", "vector_retrieval"],
+      "authority": "AI 侧辅助能力，不直写库存"
+    }
+  },
+  "transition": {
+    "phase1": "16 个本地 @tool 由 LangGraph 节点直接调用，零回归",
+    "phase2": "Tool Registry 抽象层 + 本地 Python MCP Server，本地直调与 MCP 双轨",
+    "phase3": "业务工具经 Registry 逐步切远程 MCP，权限与审计在网关与业务侧双重校验"
+  },
+  "security": {
+    "policy": "agent/permissions.py TOOL_CAPABILITIES 统一权限矩阵，未登记默认拒绝",
+    "identity": "ContextVar 身份透传，AI 不得传 user_id/role",
+    "forbidden": ["审核", "执行", "删除", "直接改库存"]
+  }
+}

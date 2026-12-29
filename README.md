@@ -1,6 +1,6 @@
-# WMS 仓储管理系统（含多 Agent 智能助手）
+# WMS 智能制造多 Agent 协同平台（仓储业务基线）
 
-基于 **Vue 3 + FastAPI + SQLite + LangChain** 的仓储管理系统，内置一个由「调度主管 + 4 位领域专家」组成的多 Agent 智能助手，支持 SSE 流式对话、步骤级时间线展示和代建单据草稿。
+基于 **Vue 3 + FastAPI + SQLite + LangChain/LangGraph** 的仓储管理系统与 AI 运行时，内置由「调度主管 + 4 位领域专家」组成的多 Agent 智能助手，支持 SSE 流式对话、步骤级时间线展示和代建单据草稿。仓库保持 `D:\wms` 不改名，按整合改造方案增量挂接 LangGraph、轻量 Harness、MCP 与共享契约。
 
 数据库使用 **SQLite 单文件库**（`fastapi/data/wms.db`）：无需安装数据库服务、无需配置账号/密码/IP/端口，首次启动自动建库建表并写入演示数据。
 
@@ -25,7 +25,7 @@
 | --- | --- |
 | 前端 | Vue 3、Vite、Pinia、Vue Router、Tailwind CSS 4、ECharts、wangeditor |
 | 后端 | FastAPI、SQLAlchemy 2.x、bcrypt、PyJWT、pydantic-settings |
-| AI | LangChain 1.x（`create_agent`）、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek） |
+| AI | LangChain 1.x（`create_agent`）、LangGraph 1.x（`StateGraph` + `AsyncSqliteSaver` Checkpointer）、官方 Python MCP SDK、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek） |
 | 数据库 | SQLite（Python 内置 sqlite3 驱动，WAL 模式 + BEGIN IMMEDIATE 写事务） |
 
 ## 目录结构
@@ -42,7 +42,12 @@ wms/
 │   ├── schemas/          # 请求体 / 登录身份视图对象
 │   ├── alembic/          # Alembic 结构迁移（基线全量建表 + 增量版本，启动自动 upgrade head）
 │   ├── tests/            # pytest 测试（独立 data/wms_test.db，自动建库与清理）
-│   └── agent/            # 多 Agent：llm 单例 / 专家组装 / 注册表 / tools 数据工具
+│   ├── agent/            # 多 Agent：llm / 专家组装 / 注册表 / tools 数据工具
+│   │   ├── graphs/       # LangGraph StateGraph / 状态 / SQLite Checkpointer
+│   │   ├── harness/      # 轻量 Harness：runtime / dispatcher / lifecycle / context / budget / trajectory / engines
+│   │   └── mcp/          # Tool Registry / 本地 AI 侧 MCP Server / 双轨 Client
+│   └── core/backend_adapter.py  # 调用 SpringBoot 的唯一防腐层（阶段 0 占位）
+├── shared/               # 跨端契约：SSE 事件协议 / 错误码 / 防腐层与 MCP 契约
 └── vue/                  # 前端
     └── src/
         ├── api/          # 接口封装（wms 业务 + agent 助手）
@@ -142,13 +147,20 @@ main_agent（调度主管，每轮请求动态构建）
 - 聊天记录（含步骤时间线 JSON）落库 `chat_session` / `chat_message` 两张表，支持多轮记忆与历史回放。
 - Agent 团队的接口定义在 `routers/agent.py`（前缀 `/agent`），需 `Authorization: Bearer <JWT>`。
 
+### 平台演进状态（已落地阶段 0~2）
+
+- **阶段 0 边界整理**：新增 `core/backend_adapter.py`（按域切流防腐层占位，阶段 3 启用）、`shared/` 事件与接口契约；现有 16 个路由与 SQLite 事务行为不变。
+- **阶段 1 LangGraph 化**：主管改造为 `StateGraph`（`plan / supervise / approval_gate / finalize` + 条件边 + `AsyncSqliteSaver` SQLite Checkpointer，独立库 `data/ai_checkpoint.db`）；`interrupt()`/`resume` 与 `ai_confirm.py` 人工确认令牌打通；专家仍复用 `create_agent` 子图与 16 个 `@tool`，`asyncio.Queue → SSE` 帧格式不变。
+- **阶段 2 MCP + 轻量 Harness**：`HarnessRuntime` 统一管生命周期、上下文预算与滚动摘要、步数/Token 预算、轨迹与评测；`RuntimeDispatcher` 按任务特征自动路由 `LangGraphEngine`（有状态 SOP/审批）或 `NativeLoopEngine`（只读 ReAct 探索），也支持 `mode` 与全局配置覆盖；`ToolRegistry` 统一映射本地 `@tool` 与远程 MCP 工具，本地 MCP Server 用官方 SDK 暴露 AI 侧能力（文档识别预览与只读统计聚合）。
+- **尚未实施**：阶段 3 SpringBoot 双后端 + PostgreSQL 迁移、阶段 4 采购/生产业务域与跨域 Agent；当前不内置 OCR、RAG 或向量检索，`POST /agent/chat` 主链路仍默认走本地 `@tool` 直调（双轨过渡）。
+
 ### 主要接口（/agent 前缀）
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/agent/` | 服务探活 |
 | GET | `/agent/agents` | Agent 团队清单 |
-| POST | `/agent/chat` | SSE 流式聊天（body: `{sessionId, message}`） |
+| POST | `/agent/chat` | SSE 流式聊天（body: `{sessionId, message, confirmations?, mode?, approvalRequired?, resume?}`） |
 | GET | `/agent/sessions` | 当前用户会话列表 |
 | GET | `/agent/messages?sessionId=` | 会话内全部消息（含步骤时间线） |
 | DELETE | `/agent/session/{id}` | 删除会话及消息 |
@@ -175,7 +187,7 @@ main_agent（调度主管，每轮请求动态构建）
 ```bash
 cd fastapi
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
-PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 30 个用例（含 SQLite 并发/锁竞争/会话隔离/读写分离/Alembic 专项）
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 43 个用例（含 SQLite 并发/锁竞争、LangGraph 断点恢复、Harness 评测与 MCP 权限）
 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=35
 ruff check fastapi
 ```

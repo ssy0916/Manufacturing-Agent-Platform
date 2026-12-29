@@ -1,0 +1,40 @@
+{
+  "protocol": "wms-backend-acl",
+  "version": "1.0",
+  "description": "FastAPI -> SpringBoot 防腐层接口契约（阶段 3 启用，先 REST，必要时加 gRPC）",
+  "auth": {
+    "type": "JWT",
+    "source": "服务端登录态透传，禁止由模型或请求体注入 user_id/role",
+    "header": "Authorization: Bearer <token>"
+  },
+  "idempotency": {
+    "header": "X-Request-ID",
+    "semantics": "同一 request_id 重试返回首次结果，不重复建单"
+  },
+  "domains": {
+    "warehouse": {
+      "owner": "SpringBoot",
+      "truth": "唯一库存服务 warehouse_inventory + 条件库存 UPDATE",
+      "migration": "仓储域双写校验后切读切写"
+    },
+    "procurement": {
+      "owner": "SpringBoot",
+      "entities": ["采购申请", "采购订单", "供应商", "到货预约", "供应商评估"],
+      "boundary": "负责采购订单与供应商交付，不维护库存副本"
+    },
+    "production": {
+      "owner": "SpringBoot",
+      "entities": ["生产计划", "生产工单", "BOM", "领料", "完工入库", "产能建议"],
+      "boundary": "负责工单与领料需求，实际领料退料与库存扣减走唯一库存服务"
+    },
+    "system": {
+      "owner": "SpringBoot",
+      "entities": ["用户", "角色", "权限", "统一认证"]
+    }
+  },
+  "database": {
+    "target": "PostgreSQL",
+    "schemas": ["system", "warehouse", "procurement", "production", "ai_platform"],
+    "timing": "阶段 3 建立业务真相库，阶段 4 完成旧库迁移与 Checkpoint 统一"
+  }
+}

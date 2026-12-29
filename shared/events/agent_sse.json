@@ -1,0 +1,34 @@
+{
+  "protocol": "wms-agent-sse",
+  "version": "1.0",
+  "description": "全平台统一 Agent SSE 事件协议：切换 LangGraph / NativeLoop 引擎时不改变前端协议",
+  "transport": {
+    "contentType": "text/event-stream",
+    "frame": "event: <type>\\ndata: <json>\\n\\n",
+    "headers": {
+      "Cache-Control": "no-cache",
+      "X-Accel-Buffering": "no"
+    }
+  },
+  "events": {
+    "step": {
+      "required": ["seq", "type", "agent", "text", "status"],
+      "optional": ["label", "key", "from", "to", "tool", "result", "duration", "engine", "traceId"],
+      "types": ["plan", "dispatch", "agent_start", "tool", "agent_done", "summary", "approval"],
+      "status": ["running", "done", "error", "waiting_approval"],
+      "merging": "同 key 的 running/done 复用同一 seq，前端按 seq 覆盖状态"
+    },
+    "token": {
+      "required": ["agent", "content"],
+      "description": "仅推送主管最终答复增量，不推送专家中间文本"
+    },
+    "done": {
+      "required": ["duration", "agents", "toolCalls"],
+      "optional": ["engine", "traceId"]
+    },
+    "error": {
+      "required": ["msg"],
+      "optional": ["code", "traceId"]
+    }
+  }
+}

@@ -11,6 +11,7 @@ from threading import Lock
 
 from sqlalchemy import text
 
+from core.ai_platform_db import ensure_ai_platform_tables
 from core.database import BASE_DIR, database_url, engine
 # 显式导入全部模型，确保 metadata 注册所有业务表（含无路由直接引用的 menu 表）
 from models import chat as _chat  # noqa: F401
@@ -43,6 +44,7 @@ def init_database() -> None:
     """应用启动入口：结构迁移（幂等）+ 空库时播种演示数据。"""
     with _INIT_LOCK:
         upgrade_schema()
+        ensure_ai_platform_tables()
         with engine.connect() as conn:
             initialized = bool(conn.execute(text("SELECT COUNT(*) FROM sys_user")).scalar())
         if initialized:

@@ -13,17 +13,18 @@
 
 - 前端：Vue 3、原生 Fetch ReadableStream、MarkdownIt。
 - 后端：FastAPI、SQLAlchemy 2.x、SSE、JWT。
-- Agent：LangChain 1.x `create_agent`，Supervisor + 4 个领域专家。
+- Agent：LangChain 1.x `create_agent` + LangGraph 1.x `StateGraph`（主管状态机、条件边、`AsyncSqliteSaver` 断点恢复、`interrupt()/resume` 审批），Supervisor + 4 个领域专家。
+- Harness / MCP：轻量化实现已落地（阶段 2），含 `HarnessRuntime`、`RuntimeDispatcher`（LangGraphEngine / NativeLoopEngine）、ContextEngine（Token 预算与滚动摘要）、BudgetGuard、TrajectoryRecorder、`ToolRegistry` 与本地 AI 侧 MCP Server；但**尚未接入 SpringBoot 业务 MCP Server**，也不等同于完整 Coding Harness。
 - 模型：`ChatOpenAI` 通过 OpenAI 兼容协议默认连接 DeepSeek，`temperature=0`。
-- 数据库：当前为 SQLite，WAL、`BEGIN IMMEDIATE`、只读连接、原子 Upsert。
-- 工具总数：**16 个**，不是旧简历中的 18 个。
+- 数据库：当前为 SQLite，WAL、`BEGIN IMMEDIATE`、只读连接、原子 Upsert；Graph Checkpoint 独立存 `data/ai_checkpoint.db`。PostgreSQL 迁移在阶段 3，尚未实施。
+- 工具总数：**16 个**，不是旧简历中的 18 个（阶段 2 保留为本地 adapter，经 Tool Registry 统一映射）。
   - 库存工具 4 个；
   - 单据工具 6 个，其中 2 个只创建草稿；
   - 预警工具 2 个；
   - 统计工具 4 个。
-- 测试：当前测试文件中有 **30 个测试函数**。
-- 会话记忆：数据库读取 user/assistant 历史，不是 LangGraph checkpointer，不是 RAG 长期记忆。
-- 识单：当前不内置 OCR，主要接收 OCR 文本，图片 Base64 仅用于计算哈希。
+- 测试：当前测试文件中有 **43 个测试函数**（以实际 pytest 运行结果为准），含路由/参数/任务成功率/预算摘要评测集与断点恢复测试。
+- 会话记忆：聊天记录来自数据库 user/assistant 历史，经 ContextEngine 做滚动摘要；LangGraph Checkpointer 保存图执行状态与审批断点，不是 RAG 长期记忆。
+- 识单：当前不内置 OCR，主要接收 OCR 文本，图片 Base64 仅用于计算哈希；本地 MCP Server 只封装识别预览与只读统计聚合。
 
 ## 3. 完整调用链
 
@@ -47,11 +48,15 @@ FastAPI LoginUserDep
 stream_chat
   ├─ set_agent_context(actor)
   ├─ 创建本轮 asyncio.Queue
-  ├─ build_main_agent(events)
-  └─ 后台 Task 消费 main_agent.astream
-  │
+  └─ 后台 Task 运行 HarnessRuntime.run
+       ├─ ContextEngine：滚动摘要 + 历史预算
+       ├─ BudgetGuard / TrajectoryRecorder
+       └─ RuntimeDispatcher：按任务特征选引擎
+            ├─ LangGraphEngine（StateGraph + SQLite Checkpointer + interrupt/resume）
+            └─ NativeLoopEngine（只读 ReAct 循环）
+   │
   ▼
-main_agent
+main_agent（StateGraph::supervise 节点内运行）
   ├─ 简单问题：直接回答
   └─ 业务问题：调用某个专家工具
        │
@@ -234,7 +239,7 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### “基于 skill/mcp 或自定义 skill 做工程化 Agent”
 
-本项目可迁移的经验是工具模块化、能力描述、权限和运行治理，但当前工具是 LangChain StructuredTool，**不是 MCP，也不是 Skill**。
+本项目可迁移的经验是工具模块化、能力描述、权限和运行治理：聊天主链路的 16 个业务工具仍是 LangChain StructuredTool（本地 adapter，经 Tool Registry 统一映射），另已用官方 MCP SDK 封装 AI 侧本地 MCP Server（文档识别预览、只读统计聚合）；**业务侧 MCP Server、Skill 与完整 Harness 平台尚未实现**，不要混为一谈。
 
 ### “参与 AI Agent 开源项目开发、宣传推广”
 
@@ -272,7 +277,7 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### 6.4 测试数量
 
-当前测试文件中能数到 **30 个测试函数**，不再是旧版 11 个。最终对外写数量前，应以实际 CI 运行结果为准。
+当前测试文件中能数到 **43 个测试函数**（含阶段 1/2 新增的断点恢复、Harness 评测与 MCP 权限用例），不再是旧版 11 个或 30 个。最终对外写数量前，应以实际 CI 运行结果为准。
 
 ### 6.5 性能数字
 
@@ -284,7 +289,7 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### 6.7 功能边界
 
-- 不要声称本项目已经实现 MCP、Skill 或 RAG；
+- 不要声称本项目已经实现业务侧 MCP Server、Skill 或 RAG（已实现的只是 AI 侧本地 MCP Server）；
 - 不要声称多 Agent 一定比单 Agent 效果更好，当前没有路由效果对比评测；
 - 不要声称识单已内置 OCR；
 - 不要声称共享 LLM 单例就是共享记忆；
@@ -318,13 +323,12 @@ request_id 幂等解决同一请求重试；条件库存 UPDATE + rowcount 防�
 
 ### 这个项目下一步最值得做什么？
 
-优先不是继续增加 Agent 数量，而是：
+阶段 0~2 已完成评测集、滚动摘要、预算、轨迹与本地 MCP Server；下一步按改造方案推进：
 
-1. 建立路由、参数和任务成功率评测集；
-2. 增加历史 Token 预算和滚动摘要；
-3. 补齐草稿创建的人工确认前端闭环；
-4. 增加限流、Queue 背压和结构化追踪；
-5. 如确有需求，再把稳定工具封装为 MCP，并比较接入前后的收益。
+1. 补齐草稿创建的人工确认前端闭环（LangGraph `interrupt()/resume` 与 `ai_confirm.py` 已在后端打通）；
+2. 阶段 3 新建 SpringBoot 业务后端与 PostgreSQL 真相库，FastAPI 经 `backend_adapter.py` 按域切流，SpringBoot 暴露业务 MCP Server；
+3. 阶段 4 增量建设采购/生产域与跨域协同 Agent，共享唯一库存真相；
+4. 增加限流、Queue 背压和跨进程事件方案。
 
 ## 8. 推荐演示顺序
 
@@ -336,4 +340,4 @@ request_id 幂等解决同一请求重试；条件库存 UPDATE + rowcount 防�
 6. 展示超时、会话隔离和并发测试代码；
 7. 最后讲当前限制与下一步，不把演示项目包装成已生产验证的平台。
 
-> 草稿写工具要求 confirmations，但当前 `vue/src/api/agent/agent.js` 的聊天请求体只发送 sessionId 和 message。现场演示聊天建草稿前必须先跑通并补齐确认链路，避免把权限拒绝误当成模型故障。
+> 草稿写工具要求 confirmations，后端已把令牌校验与 LangGraph `interrupt()/resume` 打通，但当前 `vue/src/api/agent/agent.js` 的聊天请求体仍只发送 sessionId 和 message。现场演示聊天建草稿前必须先补齐前端确认链路，避免把权限拒绝误当成模型故障。

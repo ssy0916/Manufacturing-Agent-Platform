@@ -98,7 +98,14 @@ def authorize_tool(tool_name: str, require_confirmation: bool | None = None):
     """工具入口校验：返回已认证身份；不满足条件抛 PermissionError。"""
     meta = TOOL_CAPABILITIES.get(tool_name)
     if meta is None:
-        raise PermissionError(f"工具[{tool_name}]未登记 AI 权限矩阵，已拒绝")
+        # 未登记默认拒绝，被拒调用同样审计（与方案安全口径一致）
+        reason = f"工具[{tool_name}]未登记 AI 权限矩阵，已拒绝"
+        try:
+            actor = require_actor()
+            _audit(actor, tool_name, "unknown", HIGH, False, reason, actor.request_id)
+        except PermissionError as exc:
+            _audit(None, tool_name, "unknown", HIGH, False, str(exc))
+        raise PermissionError(reason)
     capability, risk, roles, confirmation_required = meta
 
     try:

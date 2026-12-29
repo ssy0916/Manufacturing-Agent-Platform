@@ -220,6 +220,7 @@ const badgeDot = (name) => name === 'main_agent' ? 'bg-purple-500' : 'bg-green-5
 const stepLabel = (st) => ({
   plan: '主管分析', dispatch: '任务分派', tool: '工具调用',
   agent_start: '专家接手', agent_done: '专家完成', summary: '汇总答复',
+  approval: '人工确认',
 }[st.type] || '执行步骤')
 
 // 当前进行中的步骤(顶部状态条展示)

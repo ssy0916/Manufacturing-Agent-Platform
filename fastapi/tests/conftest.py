@@ -14,7 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_DB_FILE = ROOT / "data" / "wms_test.db"
+TEST_CHECKPOINT_FILE = ROOT / "data" / "ai_checkpoint_test.db"
 os.environ["DB_PATH"] = str(TEST_DB_FILE)
+os.environ["CHECKPOINT_DB_PATH"] = str(TEST_CHECKPOINT_FILE)
 os.environ["TOKEN_SECRET"] = "test-only-secret-do-not-use-in-production"
 
 import pytest  # noqa: E402
@@ -26,33 +28,39 @@ from core.init_db import init_database  # noqa: E402
 from main import app  # noqa: E402
 
 
-def _remove_test_db() -> None:
-    """删除测试库文件及 WAL/SHM 伴生文件。
+def _remove_test_db(*, strict: bool = True) -> None:
+    """删除测试库文件及 WAL/SHM 伴生文件（含 LangGraph Checkpointer 测试库）。
 
-    Windows 下连接关闭后文件句柄可能短暂残留，先 dispose + GC，再带重试删除。
+    Windows 下连接关闭后文件句柄可能短暂残留，先 dispose + GC，再带重试删除；
+    会话结束清理时若仍有句柄未释放（进程退出即回收），降级为警告而非让整套测试报错。
     """
     engine.dispose()
     read_engine.dispose()
     gc.collect()
     for _ in range(25):
         try:
-            for suffix in ("", "-wal", "-shm"):
-                path = Path(str(TEST_DB_FILE) + suffix)
-                if path.exists():
-                    path.unlink()
+            for base in (TEST_DB_FILE, TEST_CHECKPOINT_FILE):
+                for suffix in ("", "-wal", "-shm"):
+                    path = Path(str(base) + suffix)
+                    if path.exists():
+                        path.unlink()
             return
         except PermissionError:
             time.sleep(0.2)
-    for suffix in ("", "-wal", "-shm"):  # 最后尝试，仍失败则显式报错而非静默残留
-        path = Path(str(TEST_DB_FILE) + suffix)
-        if path.exists():
-            path.unlink()
+    if strict:
+        for base in (TEST_DB_FILE, TEST_CHECKPOINT_FILE):  # 启动前必须删净，失败则显式报错
+            for suffix in ("", "-wal", "-shm"):
+                path = Path(str(base) + suffix)
+                if path.exists():
+                    path.unlink()
+    else:
+        print("警告：测试库文件句柄在 Windows 下暂未释放，进程退出后由系统回收", flush=True)
 
 
 def _prepare_test_database() -> None:
     """重建测试库：先清空旧文件，再自动建表（含索引/约束）与演示数据。"""
     engine.dispose()  # 防御：Windows 下被连接占用的文件无法删除
-    _remove_test_db()
+    _remove_test_db(strict=True)
     init_database()
 
 
@@ -64,7 +72,7 @@ def _test_db_cleanup():
     """测试会话结束：关闭连接池并清理测试库文件，开发库不受影响。"""
     yield
     engine.dispose()
-    _remove_test_db()
+    _remove_test_db(strict=False)
 
 
 @pytest.fixture(scope="session")

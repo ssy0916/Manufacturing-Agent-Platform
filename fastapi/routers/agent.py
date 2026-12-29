@@ -61,14 +61,13 @@ from datetime import datetime  # assistant 消息落库时间
 # 第三方: FastAPI 路由与流式响应 / LangChain 消息类型 / SQLAlchemy 查询构件
 from fastapi import APIRouter                  # 路由器(统一 /agent 前缀)
 from fastapi.responses import StreamingResponse  # SSE 流式响应(text/event-stream)
-from langchain_core.messages import AIMessageChunk, ToolMessage  # 主流式分片(含 tool_call_chunks) / 工具执行完成消息
 from sqlalchemy import delete, func, select, update  # 删除语句 / 计数列 / 查询构建 / 更新语句
 
 # 项目内: Agent 组装与元信息 / 配套基础设施 / 聊天记录模型与请求体
-from agent.agents import build_main_agent      # 调度主管构建工厂(闭包捕获本轮事件队列)
 from agent.context import AgentActor, reset_agent_context, set_agent_context  # 工具调用身份上下文
+from agent.harness import get_harness_runtime  # 统一 Harness 运行时（内部按任务特征路由执行引擎）
 from core.ai_confirm import validate_confirm_tokens  # 人工确认令牌校验
-from agent.registry import AGENTS, AGENT_MAP   # 团队清单 / 标识->中文名映射
+from agent.registry import AGENTS              # 团队清单
 from core.common import fmt_dt                 # datetime -> 'yyyy-MM-dd HH:mm:ss' 字符串
 from core.config import settings               # Agent 超时/最大步数配置
 from core.database import SessionLocal         # Session 工厂(SSE 生成器内自建短会话)
@@ -120,54 +119,55 @@ def _normalize_steps(steps: list | None) -> list:
 
 
 # ================ 流式响应生成器 ==================
-async def stream_chat(session_id: str, messages: list, actor: AgentActor):
-    """执行一轮主管 Agent，并把内外层事件统一编码为 SSE。
+async def stream_chat(
+    session_id: str,
+    messages: list,
+    actor: AgentActor,
+    *,
+    mode: str | None = None,
+    require_approval: bool = False,
+    resume: dict | None = None,
+):
+    """执行一轮 Harness 运行，并把标准化事件统一编码为 SSE。
 
     参数：
-    - session_id：仅用于 assistant 消息与步骤时间线落库，不由模型生成权限身份；
+    - session_id：仅用于 assistant 消息、Checkpointer thread_id 与步骤落库，不由模型生成权限身份；
     - messages：当前会话的 user/assistant 历史，最后一条是本轮用户问题；
-    - actor：JWT 对应的真实用户、会话与确认状态，通过 ContextVar 传入工具 guard。
+    - actor：JWT 对应的真实用户、会话与确认状态，通过 ContextVar 传入工具 guard；
+    - mode / require_approval / resume：阶段 2 新增的可选执行控制，缺省保持旧行为。
 
-    并发模型：_consume_main 在后台 Task 中读取主管 astream，专家包装工具同时向 events 写入
-    内部步骤；当前 async generator 是唯一消费者，负责排序、编号、生成帧和持久化。
-    这种模式把“Agent 生产事件”和“HTTP 消费事件”解耦，避免为了等待主管流而错过专家进度。
+    并发模型：HarnessRuntime.run 在后台 Task 中运行 LangGraphEngine 或 NativeLoopEngine，
+    两条链路共享同一 events 队列；当前 async generator 是唯一消费者，负责编号、生成帧与持久化。
+    这样把「Agent 生产事件」与「HTTP 消费事件」解耦，避免等待主管流时错过专家进度。
 
-    步骤编号：seq 是单调递增的 SSE 展示编号；key_seq 保证专家同一步的 running/done 共号；
-    dispatch_map 用主管 tool_call_id 关联分派开始和 ToolMessage 回交；steps_map 保存最终态，
-    排序后整体存入 ChatMessage.steps，供无模型调用的历史回放。
+    步骤编号：seq 单调递增；带 key 的事件（同一步 running/done）复用同一 seq，前端覆盖转圈条目。
+    steps_map 保存最终态，排序后整体存入 ChatMessage.steps，供无模型调用的历史回放。
 
-    文本边界：只有主管最终 AIMessageChunk.content 进入 answer_parts 和 token 帧；专家最终文本
-    是主管工具结果，不直接作为 token 输出。这样用户看到的是主管整合后的一份答案。
+    文本边界：只有主管最终 token 进入 answer_parts 和 token 帧；专家最终文本是主管工具结果，
+    不直接作为 token 输出。这样用户看到的始终是主管整合后的一份答案。
 
     收尾语义：正常收到 end 哨兵后才保存 assistant 并发送 done；超时、步骤超限、模型异常或
     保存失败发送 error。无论哪条路径，finally 都取消后台 Task、等待清理并 reset 身份上下文。
     """
     context_token = set_agent_context(actor)  # 真实登录身份注入本轮全部工具调用
-    events: asyncio.Queue = asyncio.Queue()       # 统一事件队列(主管外层 + 专家内部)
-    main_agent = build_main_agent(events)         # 每轮动态构建主管(闭包捕获本轮队列)
+    events: asyncio.Queue = asyncio.Queue()   # 统一事件队列(两条执行引擎共用)
+    runtime = get_harness_runtime()
+    question = messages[-1]["content"] if messages else ""
+    history = messages[:-1] if messages else []
 
-    async def _consume_main() -> None:
-        """后台任务: 消费主管流把外层元素包装入队, 正常结束/异常各放一个哨兵"""
-        try:
-            async for item in main_agent.astream(
-                {"messages": messages}, stream_mode=["messages", "updates"]
-            ):
-                events.put_nowait({"outer": True, "item": item})
-        except Exception as e:
-            events.put_nowait({"outer": True, "error": str(e)})
-        else:
-            events.put_nowait({"outer": True, "end": True})
-
-    task = asyncio.create_task(_consume_main())
+    task = asyncio.create_task(runtime.run(
+        session_id=session_id, question=question, history=history, actor=actor,
+        events=events, mode=mode, require_approval=require_approval, resume=resume,
+    ))
     start = time.perf_counter()
     deadline = start + settings.agent_chat_timeout_seconds  # 整轮对话绝对截止时间
     seq = 0
     steps_map: dict[int, dict] = {}               # seq -> 步骤最终态
-    key_seq: dict[str, int] = {}                  # 专家事件步骤键 -> seq
+    key_seq: dict[str, int] = {}                  # 步骤键 -> seq
     answer_parts: list[str] = []                  # 主管最终答复文本累积器
     involved: list[str] = []                      # 参与专家标识
     tool_calls = 0                                # 数据工具调用次数
-    dispatch_map: dict[str, dict] = {}            # tool_call_id -> {seq, start, to}
+    meta: dict = {}                               # Harness 元信息(task_id/trace_id/engine/trajectory)
     plan_start = time.perf_counter()
     seq += 1
     plan_seq = seq          # plan 步骤的 seq, _finish_plan 复用同一 seq 覆盖为 done
@@ -176,7 +176,7 @@ async def stream_chat(session_id: str, messages: list, actor: AgentActor):
     steps_map[seq] = plan_step
 
     def _finish_plan() -> str | None:
-        """把 plan 步骤补成 done 帧返回(仅首个有效外层事件到达时返回帧, 之后返回 None)"""
+        """把 plan 步骤补成 done 帧返回(仅首个有效引擎事件到达时返回帧, 之后返回 None)"""
         cur = steps_map[plan_seq]
         if cur.get("status") == "done":
             return None
@@ -200,66 +200,50 @@ async def stream_chat(session_id: str, messages: list, actor: AgentActor):
             if seq >= settings.agent_max_steps:   # 最大步数：防 LLM 反复调用工具形成死循环
                 yield _sse_frame("error", {"msg": "Agent 步骤数超限，已终止本轮对话"})
                 return
-            if evt.get("outer"):                  # 主管外层事件: 去掉外层标记还原 payload
-                evt.pop("outer")
 
-            step_key = evt.get("key")             # 专家事件的步骤键(同一步骤 running/done 同键)
-            if step_key:
-                if step_key not in key_seq:       # 首次见到该步骤: 分配新 seq
-                    seq += 1
-                    key_seq[step_key] = seq
-                evt["seq"] = key_seq[step_key]    # 同键复用同一 seq, 前端覆盖转圈条目为终态
-                steps_map[evt["seq"]] = evt
-                if evt.get("type") == "agent_start" and evt.get("agent") not in involved:
-                    involved.append(evt["agent"])  # 记录参与专家(去重, 供 done 帧统计)
-                if evt.get("type") == "tool" and evt.get("status") == "running":
-                    tool_calls += 1                # 每开始一次数据工具调用计 1 次
-                yield _sse_frame("step", evt)
+            evt_type = evt.get("type")
+            if evt_type == "meta":                # 运行时元信息只用于轨迹落库，不编码为 SSE
+                meta = evt
                 continue
 
-            if "error" in evt:                    # 主管流异常: 发 error 帧终止本轮
-                yield _sse_frame("error", {"msg": f"主管执行出错: {evt['error']}"})
-                return
-
-            if evt.get("end"):                    # 主管流结束哨兵: 进入收尾
-                break
-
-            mode, data = evt["item"]              # 多模式流格式(模式, 数据), 仅解析 messages
-            if mode != "messages":
-                continue
-            chunk, meta = data
-            if isinstance(chunk, AIMessageChunk) and chunk.tool_call_chunks:
-                for tc in chunk.tool_call_chunks:
-                    tc_id, tc_name = tc.get("id"), tc.get("name")
-                    if not (tc_id and tc_name and tc_name in AGENT_MAP and tc_id not in dispatch_map):
-                        continue
-                    frame = _finish_plan()
-                    if frame:
-                        yield frame
-                    seq += 1
-                    dispatch_map[tc_id] = {"seq": seq, "start": time.perf_counter(), "to": tc_name}
-                    step = {"seq": seq, "type": "dispatch", "agent": "main_agent",
-                            "label": "调度主管",
-                            "text": f"分派任务给{AGENT_MAP[tc_name]['label']}", "status": "running",
-                            "from": "main_agent", "to": tc_name}
-                    steps_map[seq] = step
-                    yield _sse_frame("step", step)
-            elif isinstance(chunk, ToolMessage):   # 专家工具回交(主管视角的工具完成)
-                info = dispatch_map.pop(chunk.tool_call_id, None)
-                if info:
-                    step = {"seq": info["seq"], "type": "dispatch", "agent": "main_agent",
-                            "text": f"{AGENT_MAP[info['to']]['label']}已回交结果", "status": "done",
-                            "from": "main_agent", "to": info["to"],
-                            "result": _truncate_text(str(chunk.content)),
-                            "duration": round(time.perf_counter() - info["start"], 2)}
-                    steps_map[info["seq"]] = step
-                    yield _sse_frame("step", step)
-            elif isinstance(chunk, AIMessageChunk) and isinstance(chunk.content, str) and chunk.content:
+            if evt_type == "step":
                 frame = _finish_plan()
                 if frame:
                     yield frame
-                answer_parts.append(chunk.content)
-                yield _sse_frame("token", {"agent": "main_agent", "content": chunk.content})
+                step = dict(evt["step"])
+                step_key = step.get("key")        # 同一步骤 running/done 共用键, 复用同一 seq
+                if step_key:
+                    if step_key not in key_seq:
+                        seq += 1
+                        key_seq[step_key] = seq
+                    step["seq"] = key_seq[step_key]
+                else:
+                    seq += 1
+                    step["seq"] = seq
+                steps_map[step["seq"]] = step
+                if step.get("type") == "agent_start" and step.get("agent") not in involved:
+                    involved.append(step["agent"])
+                if step.get("type") == "tool" and step.get("status") == "running":
+                    tool_calls += 1
+                if meta.get("trajectory"):
+                    meta["trajectory"].record_step(meta["task_id"], step["seq"], step, meta["engine"])
+                yield _sse_frame("step", step)
+                continue
+
+            if evt_type == "token":
+                frame = _finish_plan()
+                if frame:
+                    yield frame
+                answer_parts.append(evt["content"])
+                yield _sse_frame("token", {"agent": "main_agent", "content": evt["content"]})
+                continue
+
+            if evt_type == "error":               # 引擎异常: 发 error 帧终止本轮
+                yield _sse_frame("error", {"msg": evt.get("msg", "Agent 执行出错")})
+                return
+
+            if evt_type == "end" or evt.get("end"):
+                break
 
         frame = _finish_plan()                     # 收尾: plan 若还停在 running 则补 done
         if frame:
@@ -284,10 +268,13 @@ async def stream_chat(session_id: str, messages: list, actor: AgentActor):
             yield _sse_frame("error", {"msg": f"聊天记录保存失败: {e}"})
             return
 
-        yield _sse_frame("done", {"duration": round(time.perf_counter() - start, 2),
-                                  "agents": involved, "toolCalls": tool_calls})
+        yield _sse_frame("done", {
+            "duration": round(time.perf_counter() - start, 2),
+            "agents": involved, "toolCalls": tool_calls,
+            "engine": meta.get("engine"), "traceId": meta.get("trace_id"),
+        })
     finally:
-        # 客户端 SSE 断开(GeneratorExit)或异常时，取消后台主管流并等待其退出，避免残留任务/连接
+        # 客户端 SSE 断开(GeneratorExit)或异常时，取消后台运行并等待其退出，避免残留任务/连接
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await asyncio.gather(task, return_exceptions=True)
@@ -353,7 +340,10 @@ def chat(body: ChatRequest, login_user: LoginUserDep, db: DbDep):
         confirmed=confirmed,
     )
     return StreamingResponse(
-        stream_chat(body.sessionId, messages, actor),  # 事件生成器
+        stream_chat(
+            body.sessionId, messages, actor,
+            mode=body.mode, require_approval=body.approvalRequired, resume=body.resume,
+        ),  # 事件生成器
         media_type="text/event-stream",  # SSE标准媒体类型
         headers={  # 禁代理缓冲, 否则前端收不到实时步骤
             "Cache-Control": "no-cache",  # 禁用客户端缓存

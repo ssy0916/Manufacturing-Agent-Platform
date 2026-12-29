@@ -48,3 +48,6 @@ class ChatRequest(BaseModel):
     sessionId: str = Field(..., min_length=1, max_length=64)  # 会话ID
     message: str = Field(..., min_length=1, max_length=2000)  # 用户发送的消息(限长防滥用)
     confirmations: list[str] = Field(default_factory=list)  # 已核验的人工确认令牌（草稿写工具需要）
+    mode: str = "auto"  # Harness 执行引擎：auto / langgraph / native（默认按任务特征自动路由）
+    approvalRequired: bool = False  # 是否先经 LangGraph interrupt() 人工审批挂起
+    resume: dict | None = None  # LangGraph 断点恢复载荷（含人工确认令牌）
