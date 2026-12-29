@@ -13,14 +13,14 @@
 
 - 前端：Vue 3、原生 Fetch ReadableStream、MarkdownIt。
 - 后端：FastAPI（AI 运行时 + 过渡期仓储 REST）+ SpringBoot 3.5.7（业务真相源 + 业务 MCP Server），SSE、共享 HS256 JWT。
-- Agent：LangChain 1.x `create_agent` + LangGraph 1.x `StateGraph`（主管状态机、条件边、`AsyncSqliteSaver` 断点恢复、`interrupt()/resume` 审批），Supervisor + 4 个仓储专家 + Enterprise Supervisor + 采购/生产域专家。
+- Agent：LangChain 1.x `create_agent` + LangGraph 1.x `StateGraph`（主管状态机、条件边、`AsyncSqliteSaver` / `AsyncPostgresSaver` 可插拔断点恢复、`interrupt()/resume` 审批），Supervisor + 4 个仓储专家 + Enterprise Supervisor + 采购/生产域专家。
 - Harness / MCP：含 `HarnessRuntime`、`RuntimeDispatcher`（LangGraphEngine / NativeLoopEngine）、ContextEngine（Token 预算与滚动摘要）、BudgetGuard、TrajectoryRecorder、`ToolRegistry`、本地 AI 侧 MCP Server，以及 Spring AI 暴露的 SpringBoot 业务 MCP Server（`/mcp`）；不等同于完整 Coding Harness。
 - 模型：`ChatOpenAI` 通过 OpenAI 兼容协议默认连接 DeepSeek，`temperature=0`。
-- 数据库：FastAPI 过渡期用 SQLite（WAL、`BEGIN IMMEDIATE`、只读连接、原子 Upsert，Graph Checkpoint 独立存 `data/ai_checkpoint.db`）；SpringBoot 业务真相源用 PostgreSQL 五 schema（system / warehouse / procurement / production / ai_platform，Flyway `V1__init_schemas.sql`）。旧库数据迁移与 PostgresSaver 尚未实施。
+- 数据库：FastAPI 过渡期用 SQLite（WAL、`BEGIN IMMEDIATE`、只读连接、原子 Upsert，Graph Checkpoint 默认独立存 `data/ai_checkpoint.db`，可通过 `CHECKPOINT_BACKEND=postgres` 切 `AsyncPostgresSaver`）；SpringBoot 业务真相源用 PostgreSQL 五 schema（system / warehouse / procurement / production / ai_platform，Flyway `V1__init_schemas.sql`）。旧库迁移与一致性核对工具 `scripts/migrate_to_postgres.py` 已就绪（只读核对 + 幂等补录，不覆盖 PG 真相）；真实 PG 实例上的并发压测尚未执行。
 - 工具总数：**本地 16 个 + 阶段 4 远程 MCP 6 个**，不是旧简历中的 18 个（本地 16 个经 Tool Registry 统一映射，远程工具经防腐层调用 SpringBoot）：
   - 本地仓储工具 16 个：库存 4 + 单据 6（其中 2 个只创建草稿）+ 预警 2 + 统计 4；
   - 远程采购/生产工具 6 个：只读 4 + 草稿 2（均需 admin + 人工确认令牌）。
-- 测试：FastAPI **53 个 pytest 用例** + SpringBoot **6 个 JUnit 用例**（以实际运行结果为准），含路由/参数/任务成功率/预算摘要评测、断点恢复、草稿审批闭环、防腐层与跨域协同、唯一库存原子性与采购/生产链路。
+- 测试：FastAPI **61 个 pytest 用例** + SpringBoot **9 个 JUnit 用例**（以实际运行结果为准），含路由/参数/任务成功率/预算摘要评测、断点恢复、草稿审批闭环、防腐层与跨域协同、Checkpointer 切换、旧库迁移核对、监控审计、唯一库存原子性与采购/生产链路。
 - 会话记忆：聊天记录来自数据库 user/assistant 历史，经 ContextEngine 做滚动摘要；LangGraph Checkpointer 保存图执行状态与审批断点，不是 RAG 长期记忆。
 - 识单：当前不内置 OCR，主要接收 OCR 文本，图片 Base64 仅用于计算哈希；本地 MCP Server 只封装识别预览与只读统计聚合。
 
@@ -50,7 +50,7 @@ stream_chat
        ├─ ContextEngine：滚动摘要 + 历史预算
        ├─ BudgetGuard / TrajectoryRecorder
        └─ RuntimeDispatcher：按任务特征选引擎
-            ├─ LangGraphEngine（StateGraph + SQLite Checkpointer + interrupt/resume）
+            ├─ LangGraphEngine（StateGraph + SQLite/PostgreSQL Checkpointer + interrupt/resume）
             └─ NativeLoopEngine（只读 ReAct 循环）
    │
   ▼
@@ -275,7 +275,7 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### 6.4 测试数量
 
-当前为 **53 个 pytest 用例**（含断点恢复、Harness 评测、草稿审批闭环、防腐层与跨域协同）与 **6 个 JUnit 用例**（Flyway 迁移、JWT 互认、唯一库存原子性、采购/生产链路），不再是旧版 11 个或 30 个。最终对外写数量前，应以实际 CI 运行结果为准。
+当前为 **61 个 pytest 用例**（含断点恢复、Harness 评测、草稿审批闭环、防腐层与跨域协同、Checkpointer 切换、旧库迁移核对、监控审计）与 **9 个 JUnit 用例**（Flyway 迁移、JWT 互认、唯一库存原子性、采购/生产链路与旧库幂等迁移），不再是旧版 11 个或 30 个。最终对外写数量前，应以实际 CI 运行结果为准。
 
 ### 6.5 性能数字
 
@@ -321,10 +321,10 @@ request_id 幂等解决同一请求重试；条件库存 UPDATE + rowcount 防�
 
 ### 这个项目下一步最值得做什么？
 
-阶段 0~4 与前端草稿确认弹窗闭环已落地；下一步按改造方案推进：
+阶段 0~4、前端草稿确认弹窗闭环，以及遗留的 PostgresSaver 切换、旧库迁移与一致性核对、统一监控与执行审计均已落地；下一步按改造方案推进：
 
-1. 将仓储旧库（SQLite）历史数据迁移至 PostgreSQL 并做一致性核对，LangGraph Checkpointer 切换至 PostgresSaver；
-2. 在真实 PostgreSQL 实例上做并发压测与一致性校验（当前 JUnit 用 H2 PostgreSQL 兼容模式验证）；
+1. 在真实 PostgreSQL 实例上执行 `scripts/migrate_to_postgres.py --check / --apply` 并做并发压测与一致性校验（当前 JUnit 用 H2 PostgreSQL 兼容模式验证）；
+2. 按域灰度打开 `BACKEND_MODE=remote` 与 `BACKEND_REMOTE_DOMAINS` 完成仓储切流；
 3. 增加限流、Queue 背压和跨进程事件方案；
 4. 补齐细粒度评测集与路由效果对比。
 

@@ -41,6 +41,79 @@
       </div>
       <div class="md-body text-sm text-gray-700 leading-relaxed" v-html="renderMd(result.answer)"></div>
     </div>
+
+    <!-- 统一监控与执行审计：任务成功率 / 引擎分布 / 权限拒绝 / 轨迹复现 -->
+    <div class="bg-white rounded-xl border border-gray-200 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-sm font-semibold text-gray-800">运行监控与执行审计</span>
+        <button @click="loadMonitor" :disabled="monitorLoading"
+                class="h-7 px-3 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-gray-50 disabled:opacity-50">
+          {{ monitorLoading ? '刷新中...' : '刷新' }}
+        </button>
+      </div>
+      <div v-if="monitorError" class="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 mb-3">{{ monitorError }}</div>
+      <div v-if="monitor" class="grid grid-cols-5 gap-3 mb-4">
+        <div class="rounded-lg bg-gray-50 p-3">
+          <div class="text-[11px] text-gray-400">总任务</div>
+          <div class="text-xl font-semibold text-gray-800 mt-1">{{ monitor.tasks?.total || 0 }}</div>
+        </div>
+        <div class="rounded-lg bg-gray-50 p-3">
+          <div class="text-[11px] text-gray-400">成功率</div>
+          <div class="text-xl font-semibold text-green-600 mt-1">{{ Math.round((monitor.tasks?.successRate || 0) * 100) }}%</div>
+        </div>
+        <div class="rounded-lg bg-gray-50 p-3">
+          <div class="text-[11px] text-gray-400">步骤总数</div>
+          <div class="text-xl font-semibold text-gray-800 mt-1">{{ monitor.steps?.total || 0 }}</div>
+        </div>
+        <div class="rounded-lg bg-gray-50 p-3">
+          <div class="text-[11px] text-gray-400">权限拒绝</div>
+          <div class="text-xl font-semibold text-amber-600 mt-1">{{ monitor.toolAudit?.denied || 0 }}</div>
+        </div>
+        <div class="rounded-lg bg-gray-50 p-3">
+          <div class="text-[11px] text-gray-400">平均预算消耗</div>
+          <div class="text-xl font-semibold text-gray-800 mt-1">{{ monitor.budget?.avgUsed || 0 }}</div>
+        </div>
+      </div>
+      <div v-if="monitor?.engines?.length" class="text-xs text-gray-500 mb-3">
+        引擎分布：<span v-for="e in monitor.engines" :key="e.engine" class="mr-3">{{ e.engine }} {{ e.count }}</span>
+      </div>
+      <table v-if="monitor?.recentTasks?.length" class="w-full text-xs text-left border-collapse">
+        <thead>
+          <tr class="bg-gray-50 text-gray-500">
+            <th class="px-3 py-2 border border-gray-200">时间</th>
+            <th class="px-3 py-2 border border-gray-200">引擎</th>
+            <th class="px-3 py-2 border border-gray-200">状态</th>
+            <th class="px-3 py-2 border border-gray-200">问题</th>
+            <th class="px-3 py-2 border border-gray-200">轨迹</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="t in monitor.recentTasks" :key="t.taskId" class="hover:bg-gray-50">
+            <td class="px-3 py-1.5 border border-gray-200">{{ t.createdAt }}</td>
+            <td class="px-3 py-1.5 border border-gray-200">{{ t.engine }}</td>
+            <td class="px-3 py-1.5 border border-gray-200">{{ t.status }}</td>
+            <td class="px-3 py-1.5 border border-gray-200">{{ t.question }}</td>
+            <td class="px-3 py-1.5 border border-gray-200">
+              <button @click="loadTrace(t.traceId)" class="text-[var(--color-primary)] hover:underline">查看</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-else-if="monitor" class="text-xs text-gray-400">暂无任务执行记录</div>
+
+      <div v-if="trace" class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-gray-700">轨迹详情：{{ trace.trajectory?.traceId }}</span>
+          <button @click="trace = null" class="text-xs text-gray-400 hover:text-gray-700">关闭</button>
+        </div>
+        <div class="text-[11px] text-gray-500 mb-2">
+          路由 {{ trace.trajectory?.route || '-' }} · 预算 {{ trace.trajectory?.budgetUsed ?? 0 }} · 步骤 {{ trace.steps?.length || 0 }}
+        </div>
+        <div v-for="s in trace.steps" :key="s.seq" class="text-[11px] text-gray-600 py-0.5">
+          #{{ s.seq }} [{{ s.type }}] {{ s.agent }} · {{ s.status }} · {{ s.text }}
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -48,7 +121,7 @@
 import { onMounted, ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { ElMessage } from '@/utils/toast.js'
-import { analyzeShortageImpact } from '@/api/enterprise.js'
+import { analyzeShortageImpact, getObservabilitySummary, getObservabilityTrace } from '@/api/enterprise.js'
 
 const md = new MarkdownIt()
 const renderMd = (content) => md.render(content || '')
@@ -72,7 +145,37 @@ const run = async () => {
   }
 }
 
-onMounted(run)
+const monitor = ref(null)
+const monitorLoading = ref(false)
+const monitorError = ref('')
+const trace = ref(null)
+
+const loadMonitor = async () => {
+  monitorLoading.value = true
+  monitorError.value = ''
+  try {
+    const res = await getObservabilitySummary()
+    monitor.value = res.data
+  } catch (e) {
+    monitorError.value = '监控数据加载失败：' + (e?.response?.data?.msg || e?.message || '未知错误')
+  } finally {
+    monitorLoading.value = false
+  }
+}
+
+const loadTrace = async (traceId) => {
+  try {
+    const res = await getObservabilityTrace(traceId)
+    trace.value = res.data
+  } catch (e) {
+    ElMessage.error('轨迹加载失败：' + (e?.response?.data?.msg || e?.message || '未知错误'))
+  }
+}
+
+onMounted(() => {
+  run()
+  loadMonitor()
+})
 </script>
 
 <style scoped>

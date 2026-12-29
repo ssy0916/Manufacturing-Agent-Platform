@@ -30,3 +30,9 @@ export const transitionProductionOrder = (id, action) => sb(`/production/orders/
 /** Enterprise Supervisor：库存不足 → 采购建议 → 生产影响 */
 export const analyzeShortageImpact = (question) =>
   request({ baseURL: '/agent', url: '/enterprise/analyze', method: 'post', data: { question } })
+
+/** 统一监控与执行审计（管理员） */
+export const getObservabilitySummary = () =>
+  request({ baseURL: '/agent', url: '/observability/summary', method: 'get' })
+export const getObservabilityTrace = (traceId) =>
+  request({ baseURL: '/agent', url: `/observability/traces/${traceId}`, method: 'get' })

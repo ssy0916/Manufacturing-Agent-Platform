@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     springboot_base_url: str = "http://springboot:8080"  # 阶段 3 SpringBoot REST 地址（先 REST，必要时再 gRPC）
     springboot_timeout_seconds: float = 10.0
     checkpoint_db_path: str | None = None  # LangGraph SQLite Checkpointer 独立库，默认 data/ai_checkpoint.db
+    checkpoint_backend: str = "sqlite"     # sqlite: 阶段 1~3 默认 / postgres: AsyncPostgresSaver（阶段 4 统一）
+    checkpoint_postgres_url: str | None = None  # PostgreSQL Checkpoint 连接串，postgres 模式必填
     harness_dispatcher_mode: str = "auto"  # auto: 按任务特征自动路由 / langgraph / native
     mcp_server_enabled: bool = False       # 阶段 2 本地 AI 侧 MCP Server 开关
 

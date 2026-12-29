@@ -20,11 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class WarehouseController {
     private final InventoryService inventory;
     private final DocumentService documents;
+    private final ReconciliationService reconciliation;
     private final JdbcTemplate jdbc;
 
-    public WarehouseController(InventoryService inventory, DocumentService documents, JdbcTemplate jdbc) {
+    public WarehouseController(InventoryService inventory, DocumentService documents,
+                               ReconciliationService reconciliation, JdbcTemplate jdbc) {
         this.inventory = inventory;
         this.documents = documents;
+        this.reconciliation = reconciliation;
         this.jdbc = jdbc;
     }
 
@@ -131,5 +134,17 @@ public class WarehouseController {
                 FROM warehouse.location l JOIN warehouse.area a ON l.area_id = a.area_id
                 WHERE (? IS NULL OR a.warehouse_id = ?) ORDER BY l.location_id
                 """, warehouseId, warehouseId));
+    }
+
+    /** PG 侧一致性核对快照（管理员），供 scripts/migrate_to_postgres.py 只读比对。 */
+    @GetMapping("/reconcile")
+    public ApiResponse<?> reconcile() {
+        return ApiResponse.ok(reconciliation.snapshot());
+    }
+
+    /** 旧库 SQLite 幂等迁移导入（管理员，只补缺失不覆盖 PG 真相）。 */
+    @PostMapping("/migrate/import")
+    public ApiResponse<?> importLegacy(@RequestBody ReconciliationService.ImportBody body) {
+        return ApiResponse.ok(reconciliation.importLegacy(body));
     }
 }

@@ -51,6 +51,8 @@ services:
       BACKEND_MODE: ${BACKEND_MODE:-local}
       BACKEND_REMOTE_DOMAINS: ${BACKEND_REMOTE_DOMAINS:-}
       SPRINGBOOT_BASE_URL: http://springboot:8080
+      CHECKPOINT_BACKEND: ${CHECKPOINT_BACKEND:-sqlite}
+      CHECKPOINT_POSTGRES_URL: ${CHECKPOINT_POSTGRES_URL:-postgresql://wms:wms@postgres:5432/wms}
     depends_on:
       - springboot
     volumes:

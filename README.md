@@ -31,7 +31,7 @@
 | AI 运行时 | FastAPI、SQLAlchemy 2.x、bcrypt、PyJWT、pydantic-settings |
 | 业务后端 | Spring Boot 3.5.7、Java 17、Spring AI MCP Server（Streamable HTTP）、Flyway、jjwt、BCrypt |
 | 数据库 | SQLite（FastAPI 过渡期，WAL + BEGIN IMMEDIATE）；PostgreSQL 16（SpringBoot 业务真相源，五 schema：system / warehouse / procurement / production / ai_platform）；Redis（compose 过渡） |
-| AI | LangChain 1.x（`create_agent`）、LangGraph 1.x（`StateGraph` + `AsyncSqliteSaver` Checkpointer）、官方 Python MCP SDK、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek） |
+| AI | LangChain 1.x（`create_agent`）、LangGraph 1.x（`StateGraph` + `AsyncSqliteSaver` / `AsyncPostgresSaver` 可插拔 Checkpointer）、官方 Python MCP SDK、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek） |
 
 ## 目录结构
 
@@ -48,7 +48,7 @@ wms/
 │   ├── alembic/          # Alembic 结构迁移（基线全量建表 + 增量版本，启动自动 upgrade head）
 │   ├── tests/            # pytest 测试（独立 data/wms_test.db，自动建库与清理）
 │   ├── agent/            # 多 Agent：llm / 专家组装 / 注册表 / tools 数据工具
-│   │   ├── graphs/       # LangGraph StateGraph / 状态 / SQLite Checkpointer
+│   │   ├── graphs/       # LangGraph StateGraph / 状态 / SQLite+PostgreSQL Checkpointer
 │   │   ├── harness/      # 轻量 Harness：runtime / dispatcher / lifecycle / context / budget / trajectory / engines
 │   │   └── mcp/          # Tool Registry / 本地 AI 侧 MCP Server / 双轨 Client
 │   │   └── domain/       # 阶段 4 采购/生产远程工具目录与 Enterprise Supervisor
@@ -166,7 +166,11 @@ main_agent（调度主管，每轮请求动态构建）
 - **草稿确认弹窗闭环**：SSE 新增 `approval` 帧（含服务端一次性令牌、草稿摘要、风险提示与过期时间），前端 `DraftApprovalDialog.vue` 覆盖触发、展示、确认、取消、时间线状态同步与异常提示；取消令牌置 2、确认令牌核销置 1，过期/越权/重复确认一律拒绝并给出中文提示。
 - **阶段 3 SpringBoot + PostgreSQL**：`springboot/` 按 `common / security / system / audit / document / warehouse / procurement / production / mcp` 分域；Flyway 五 schema 基线；共享 HS256 JWT 与 ThreadLocal 身份透传；唯一库存服务（条件 UPDATE + version 乐观锁 + `request_id` 幂等 + 库存/流水/审计同事务）；统一单据状态机；Spring AI MCP Server 暴露业务工具；FastAPI 经防腐层自动透传服务端 JWT 按域切流；`docker-compose.yml` 增补 postgres / redis / springboot。
 - **阶段 4 采购/生产域与跨域协同**：采购（申请/订单/供应商/到货预约/评估/补货建议）与生产（BOM/计划/工单/领料/完工入库/产能建议）全链路；到货验收、领料与完工只生成 status=0 仓储草稿，库存真相仍唯一；新增 6 个远程 MCP 工具与权限矩阵项、Enterprise Supervisor 跨域链路 `POST /agent/enterprise/analyze`，以及前端采购/生产/协同看板视图。
-- **尚未实施**：仓储旧库（SQLite）历史数据向 PostgreSQL 的迁移与一致性核对、LangGraph Checkpointer 切换至 PostgresSaver、RAG/OCR 与向量检索；当前 `POST /agent/chat` 主链路仍默认走本地 16 个 `@tool` 直调（双轨过渡）。
+- **阶段 3/4 遗留收尾（已落地）**：
+  - Checkpointer 可插拔：`CHECKPOINT_BACKEND=sqlite|postgres` 与 `CHECKPOINT_POSTGRES_URL`，postgres 模式使用 `AsyncPostgresSaver` 并自动 `setup()`；
+  - 旧库迁移与一致性核对：`scripts/migrate_to_postgres.py`（默认只读 `--check`，`--apply` 经 SpringBoot `/warehouse/migrate/import` 幂等补录，绝不覆盖 PG 已有真相），配合 `/warehouse/reconcile` 快照核对仓库/商品/库存/流水/单据；
+  - 统一监控与执行审计：`/agent/observability/summary`、`/agent/observability/traces/{trace_id}`（管理员），前端协同看板内展示成功率、引擎分布、权限拒绝与轨迹详情。
+- **尚未实施**：RAG/OCR 与向量检索、真实 PostgreSQL 实例上的并发压测与生产切流（本机无 Docker/psql，SpringBoot 以 H2 PostgreSQL 兼容模式完成自动化验证）；当前 `POST /agent/chat` 主链路仍默认走本地 16 个 `@tool` 直调（双轨过渡）。
 
 ### 主要接口（/agent 前缀）
 
@@ -179,6 +183,8 @@ main_agent（调度主管，每轮请求动态构建）
 | GET | `/agent/sessions` | 当前用户会话列表 |
 | GET | `/agent/messages?sessionId=` | 会话内全部消息（含步骤时间线） |
 | DELETE | `/agent/session/{id}` | 删除会话及消息 |
+| GET | `/agent/observability/summary` | 运行监控汇总（管理员） |
+| GET | `/agent/observability/traces/{trace_id}` | 单轮轨迹与步骤时间线复现（管理员） |
 
 ## 可靠性设计
 
@@ -202,14 +208,21 @@ main_agent（调度主管，每轮请求动态构建）
 ```bash
 cd fastapi
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
-PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 53 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、防腐层与跨域协同）
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 61 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、防腐层、迁移核对与监控审计）
 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=35
 ruff check fastapi
 ```
-SpringBoot 业务后端（H2 PostgreSQL 兼容模式验证 Flyway 迁移、JWT 互认、唯一库存原子性与采购/生产链路）：
+SpringBoot 业务后端（H2 PostgreSQL 兼容模式验证 Flyway 迁移、JWT 互认、唯一库存原子性、采购/生产链路与旧库迁移幂等性）：
 
 ```bash
-cd springboot && mvn test   # 6 个用例
+cd springboot && mvn test   # 9 个用例
+```
+
+旧库迁移与一致性核对（只读核对为默认，`--apply` 仅补录缺失数据）：
+
+```bash
+python scripts/migrate_to_postgres.py --check --username admin --password <pwd>
+python scripts/migrate_to_postgres.py --apply --token <JWT> --json-out migration-report.json
 ```
 
 启用本地 hooks：`bash .githooks/install-hooks.sh`。固定 SHA 验收：`python scripts/check_ci_green.py --target-sha <完整40位SHA> --json`。
