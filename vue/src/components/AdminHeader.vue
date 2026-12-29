@@ -104,6 +104,31 @@ function logout() {
         </svg>
         数据统计
       </router-link>
+      <router-link class="nav-item" :class="{ active: active === 'procurement' }" to="/procurement">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7h12l3 4v7H3zM15 11h6v7h-6M7 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+        </svg>
+        采购协同
+      </router-link>
+      <router-link class="nav-item" :class="{ active: active === 'production' }" to="/production">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 21V9l6 4V9l6 4V4h6v17z" />
+        </svg>
+        生产协同
+      </router-link>
+      <router-link class="nav-item" :class="{ active: active === 'enterprise' }" to="/dashboard/enterprise">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 19V9m6 10V4m6 15v-7M2 19h20" />
+        </svg>
+        协同看板
+      </router-link>
+      <router-link class="nav-item" :class="{ active: active === 'agent' }" to="/agent/chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="14" rx="3" />
+          <path d="M8 21h8M9 10h.01M15 10h.01M9 14h6" />
+        </svg>
+        多Agent助手
+      </router-link>
       <router-link class="nav-item" :class="{ active: active === 'system' }" to="/system/users">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="3" />
@@ -183,16 +208,20 @@ function logout() {
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-left: 52px;
+  gap: 4px;
+  margin-left: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.top-nav::-webkit-scrollbar { display: none; }
 
 .nav-item {
   height: 38px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 18px;
+  gap: 6px;
+  padding: 0 12px;
+  flex-shrink: 0;
   border-radius: 6px;
   color: #46586b;
   font-size: 14px;

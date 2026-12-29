@@ -35,6 +35,26 @@
   "database": {
     "target": "PostgreSQL",
     "schemas": ["system", "warehouse", "procurement", "production", "ai_platform"],
+    "migration": "springboot/src/main/resources/db/migration/V1__init_schemas.sql（Flyway）",
     "timing": "阶段 3 建立业务真相库，阶段 4 完成旧库迁移与 Checkpoint 统一"
+  },
+  "endpoints": {
+    "system": ["/system/login", "/system/users", "/system/permissions"],
+    "warehouse": [
+      "/warehouse/inventory", "/warehouse/inventory/ledger", "/warehouse/inventory/change",
+      "/warehouse/inventory/freeze", "/warehouse/warehouses", "/warehouse/goods", "/warehouse/locations",
+      "/warehouse/documents", "/warehouse/documents/draft", "/warehouse/documents/{id}/submit",
+      "/warehouse/documents/{id}/audit", "/warehouse/documents/{id}/execute", "/warehouse/documents/{id}/cancel"
+    ],
+    "procurement": [
+      "/procurement/suppliers", "/procurement/requests", "/procurement/orders",
+      "/procurement/arrivals", "/procurement/evaluations"
+    ],
+    "production": [
+      "/production/boms", "/production/plans", "/production/orders",
+      "/production/material-issues", "/production/completions", "/production/capacity-advice"
+    ],
+    "audit": ["/audit/logs"],
+    "mcp": ["/mcp"]
   }
 }

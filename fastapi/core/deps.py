@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from core.config import settings
 from core.database import ReadSessionLocal, SessionLocal
 from core.exceptions import AuthError, ForbiddenError
+from core.request_auth import set_authorization
 from models.user import ROLE_ADMIN, SysUser
 from schemas.vo import LoginUser
 
@@ -55,6 +56,7 @@ def get_login_user(request: Request) -> LoginUser:
     if row is None or row.status != 1:
         raise AuthError("账号不存在或已停用，请重新登录")
     user.role = row.role
+    set_authorization(auth)  # 已验签的令牌存入请求上下文，供防腐层透传给 SpringBoot
     return user
 
 

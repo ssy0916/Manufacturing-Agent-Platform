@@ -25,10 +25,13 @@ class AgentState(TypedDict, total=False):
     messages: Annotated[list, add_messages]  # LangGraph 消息累加器
     history: list[dict]                      # 会话历史（经 Token 预算/滚动摘要处理）
     question: str                            # 本轮用户问题
+    session_id: str                          # 会话标识（确认令牌与 Checkpointer thread_id 绑定）
     route: str                               # 条件边选择的下一节点
     answer: str                              # 主管最终答复文本
     steps: list[dict]                        # 标准化 step 事件
     needs_approval: bool                     # 是否需要人工审批挂起
+    approval_request: dict | None            # 挂起前签发的确认请求（含 confirmToken/明细/过期时间）
+    approval_status: str                     # approved / cancelled / denied
     approval_result: dict | None             # interrupt() 恢复后的审批决策
     trace_id: str                            # 全链路 trace 标识
     engine: str                              # 执行引擎标识

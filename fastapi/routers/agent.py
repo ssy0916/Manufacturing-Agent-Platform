@@ -59,7 +59,7 @@ import time              # perf_counter 计算每步耗时与整轮总耗时
 from datetime import datetime  # assistant 消息落库时间
 
 # 第三方: FastAPI 路由与流式响应 / LangChain 消息类型 / SQLAlchemy 查询构件
-from fastapi import APIRouter                  # 路由器(统一 /agent 前缀)
+from fastapi import APIRouter, Request         # 路由器(统一 /agent 前缀) / 请求对象
 from fastapi.responses import StreamingResponse  # SSE 流式响应(text/event-stream)
 from sqlalchemy import delete, func, select, update  # 删除语句 / 计数列 / 查询构建 / 更新语句
 
@@ -70,12 +70,13 @@ from core.ai_confirm import validate_confirm_tokens  # 人工确认令牌校验
 from agent.registry import AGENTS              # 团队清单
 from core.common import fmt_dt                 # datetime -> 'yyyy-MM-dd HH:mm:ss' 字符串
 from core.config import settings               # Agent 超时/最大步数配置
+from core.request_auth import reset_authorization, set_authorization  # 防腐层 JWT 透传上下文
 from core.database import SessionLocal         # Session 工厂(SSE 生成器内自建短会话)
 from core.deps import DbDep, LoginUserDep      # 请求级数据库会话 / 登录校验依赖别名
 from core.exceptions import ApiError           # 业务异常(越权/会话不存在)
 from core.response import ajax_success, ajax_success_data, ok  # 统一成功响应构建
 from models.chat import ChatMessage, ChatSession  # 聊天消息表/会话表 ORM 模型
-from schemas.vo import ChatRequest             # 聊天请求体(sessionId + message)
+from schemas.vo import ChatRequest, EnterpriseAnalysisRequest  # 聊天请求体 / 跨域协同分析请求体
 
 router = APIRouter(prefix="/agent", tags=["agent"])  # 模块路由器(与前端 baseURL '/agent' 对齐)
 
@@ -150,6 +151,7 @@ async def stream_chat(
     保存失败发送 error。无论哪条路径，finally 都取消后台 Task、等待清理并 reset 身份上下文。
     """
     context_token = set_agent_context(actor)  # 真实登录身份注入本轮全部工具调用
+    auth_token = set_authorization(actor.authorization)  # 防腐层调用的 JWT 透传
     events: asyncio.Queue = asyncio.Queue()   # 统一事件队列(两条执行引擎共用)
     runtime = get_harness_runtime()
     question = messages[-1]["content"] if messages else ""
@@ -230,6 +232,25 @@ async def stream_chat(
                 yield _sse_frame("step", step)
                 continue
 
+            if evt_type == "approval":           # 草稿审批挂起：下发确认帧供前端弹窗展示
+                frame = _finish_plan()
+                if frame:
+                    yield frame
+                approval = dict(evt.get("approval") or {})
+                step_key = "approval:main_agent"
+                seq += 1
+                key_seq[step_key] = seq
+                step = {
+                    "seq": seq, "type": "approval", "agent": "main_agent", "label": "调度主管",
+                    "text": approval.get("title") or "草稿写操作需要人工确认",
+                    "status": "waiting_approval", "key": step_key,
+                }
+                steps_map[seq] = step
+                if meta.get("trajectory"):
+                    meta["trajectory"].record_step(meta["task_id"], seq, step, meta["engine"])
+                yield _sse_frame("approval", {"seq": seq, "step": step, "approval": approval})
+                continue
+
             if evt_type == "token":
                 frame = _finish_plan()
                 if frame:
@@ -279,6 +300,7 @@ async def stream_chat(
         with contextlib.suppress(asyncio.CancelledError):
             await asyncio.gather(task, return_exceptions=True)
         reset_agent_context(context_token)  # 防止身份上下文跨请求污染
+        reset_authorization(auth_token)     # 防止 JWT 透传上下文跨请求污染
 
 
 # ================ 接口 ==================
@@ -297,7 +319,7 @@ def list_agents(login_user: LoginUserDep):
 
 
 @router.post("/chat")
-def chat(body: ChatRequest, login_user: LoginUserDep, db: DbDep):
+def chat(request: Request, body: ChatRequest, login_user: LoginUserDep, db: DbDep):
     """创建 SSE 响应：先持久化用户消息与历史，再启动独立的事件生成器。
 
     会话安全：只比较 sessionId 不够，因为标识可能被猜测或复用；已存在会话必须核对 user_id。
@@ -338,6 +360,7 @@ def chat(body: ChatRequest, login_user: LoginUserDep, db: DbDep):
         role=login_user.role or "user",
         session_id=body.sessionId,
         confirmed=confirmed,
+        authorization=request.headers.get(settings.token_header, ""),
     )
     return StreamingResponse(
         stream_chat(
@@ -350,6 +373,31 @@ def chat(body: ChatRequest, login_user: LoginUserDep, db: DbDep):
             "X-Accel-Buffering": "no",  # 禁 Nginx 等代理缓冲(vite 转发链路同样受益)
         },
     )
+
+
+@router.post("/enterprise/analyze")
+async def enterprise_analyze(request: Request, body: EnterpriseAnalysisRequest, login_user: LoginUserDep):
+    """阶段 4 Enterprise Supervisor 跨域协同分析：库存不足 → 采购建议 → 生产影响。"""
+    actor = AgentActor(
+        user_id=int(login_user.userId),
+        username=(
+            (getattr(login_user.user, "userName", None) if login_user.user else None)
+            or getattr(login_user, "userName", None)
+            or str(login_user.userId)
+        ),
+        role=login_user.role or "user",
+        authorization=request.headers.get(settings.token_header, ""),
+    )
+    ctx_token = set_agent_context(actor)
+    auth_token = set_authorization(actor.authorization)
+    try:
+        from agent.domain import get_enterprise_supervisor
+
+        result = await get_enterprise_supervisor().analyze_shortage_impact(body.question, actor=actor)
+        return ajax_success_data(result)
+    finally:
+        reset_agent_context(ctx_token)
+        reset_authorization(auth_token)
 
 
 @router.get("/sessions")

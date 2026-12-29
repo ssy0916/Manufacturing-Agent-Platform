@@ -73,13 +73,19 @@ export function deleteSession(sessionId) {
  * SSE 流式聊天(原生 fetch，axios 不支持流式读取)
  *
  * 后端以 text/event-stream 逐帧下发: event: {类型}\ndata: {JSON}\n\n
- * 四类事件: step(步骤时间线) / token(回答增量文本) / done(整轮结束统计) / error(错误)
+ * 五类事件: step(步骤时间线) / token(回答增量文本) / approval(草稿人工确认请求) /
+ *          done(整轮结束统计) / error(错误)
  *
  * @param {Object} options
  * @param {string} options.sessionId 会话ID
  * @param {string} options.message 用户消息
+ * @param {string[]} options.confirmations 已签发的人工确认令牌列表（草稿写必须）
+ * @param {Object} options.resume LangGraph 断点恢复载荷（含 approved/confirm_token）
+ * @param {string} options.mode Harness 执行引擎（auto/langgraph/native）
+ * @param {boolean} options.approvalRequired 是否先经人工审批挂起
  * @param {Function} options.onStep 步骤事件回调(收到 step 对象)
  * @param {Function} options.onToken 文本增量回调(收到 content 字符串)
+ * @param {Function} options.onApproval 审批请求回调(收到 {seq, step, approval})
  * @param {Function} options.onDone 结束回调(收到 {duration, agents, toolCalls})
  * @param {Function} options.onError 错误回调(收到中文错误信息)
  * @param {AbortSignal} options.signal 中止信号(停止生成时传入)
@@ -95,7 +101,15 @@ export function deleteSession(sessionId) {
  * 停止生成：signal 触发 fetch/reader 中止，主动 abort 静默返回；HTTP 非 2xx、连接失败和
  * 后端 error 帧则走 onError。当前未实现断线自动重连和 Last-Event-ID 续传。
  */
-export async function chatStream({ sessionId, message, onStep, onToken, onDone, onError, signal }) {
+export async function chatStream({
+  sessionId, message, confirmations = [], resume, mode, approvalRequired,
+  onStep, onToken, onApproval, onDone, onError, signal,
+}) {
+  const body = { sessionId, message }
+  if (confirmations?.length) body.confirmations = confirmations
+  if (resume) body.resume = resume
+  if (mode) body.mode = mode
+  if (approvalRequired) body.approvalRequired = true
   let response
   try {
     //原生 fetch 走 vite 代理; token 手动拼接(绕过 axios 拦截器)
@@ -105,7 +119,7 @@ export async function chatStream({ sessionId, message, onStep, onToken, onDone, 
         'Content-Type': 'application/json',
         'Authorization': 'Bearer ' + getToken() //与 axios 拦截器同格式
       },
-      body: JSON.stringify({ sessionId, message }),
+      body: JSON.stringify(body),
       signal //传递中止信号，abort() 时中断连接
     })
   } catch (e) {
@@ -131,7 +145,7 @@ export async function chatStream({ sessionId, message, onStep, onToken, onDone, 
     while ((idx = buffer.indexOf('\n\n')) !== -1) {
       const frame = buffer.slice(0, idx) //取出一个完整帧
       buffer = buffer.slice(idx + 2) //残包留在缓冲等下一块
-      handleFrame(frame, { onStep, onToken, onDone, onError }) //解析并分发
+      handleFrame(frame, { onStep, onToken, onApproval, onDone, onError }) //解析并分发
     }
   }
 }
@@ -140,7 +154,7 @@ export async function chatStream({ sessionId, message, onStep, onToken, onDone, 
 // 注意：本函数收到的是 chatStream 已从 buffer 切出的完整帧，不处理 TCP 拆包/粘包；
 // 多行 data 会在这里合并（当前后端发送单行 JSON data）；未知事件和坏 JSON 被忽略，
 // 避免单个异常帧中断后续流。
-function handleFrame(frame, { onStep, onToken, onDone, onError }) {
+function handleFrame(frame, { onStep, onToken, onApproval, onDone, onError }) {
   let event = 'message' //未标注 event 行时 SSE 默认类型
   let data = ''
   for (const line of frame.split('\n')) { //逐行提取 event 与 data
@@ -157,6 +171,7 @@ function handleFrame(frame, { onStep, onToken, onDone, onError }) {
   //按事件类型分发到对应回调
   if (event === 'step') onStep?.(payload)
   else if (event === 'token') onToken?.(payload.content)
+  else if (event === 'approval') onApproval?.(payload)
   else if (event === 'done') onDone?.(payload)
   else if (event === 'error') onError?.(payload.msg || 'AI 处理出错')
 }

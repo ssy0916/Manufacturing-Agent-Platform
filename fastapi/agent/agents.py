@@ -233,8 +233,9 @@ def _build_main_prompt() -> str:
 
     这些属于软约束，真正权限由工具 guard 强制；Prompt 不能替代参数校验和授权。
     """
+    active_names = {name for name, _ in SUB_AGENTS}  # 提示词只枚举主管实际可调用的工具名，避免模型尝试不存在的专家
     experts = "\n".join(  # 每行一个专家: 标识(中文名): 职责描述 — 文案取自 registry 保证三处一致
-        f"- {a['name']}({a['label']}): {a['desc']}" for a in AGENTS if a["name"] != "main_agent"  # 排除主管自身, 只列 4 个可调度专家
+        f"- {a['name']}({a['label']}): {a['desc']}" for a in AGENTS if a["name"] in active_names
     )
     return f"""你是 WMS 仓储管理系统的调度主管(main_agent)，负责理解用户意图、分派专家任务、汇总专家结果。
 

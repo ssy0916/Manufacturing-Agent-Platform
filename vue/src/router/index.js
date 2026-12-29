@@ -17,6 +17,10 @@ import StockOutView from '../views/wms/stock/StockOutView.vue'
 import InventoryView from '../views/wms/stock/InventoryView.vue'
 import DashboardView from '../views/wms/stock/DashboardView.vue'
 import StockFreezeView from '../views/wms/stockFreeze/index.vue'
+import AgentChatView from '../views/agent/index.vue'
+import ProcurementView from '../views/procurement/index.vue'
+import ProductionView from '../views/production/index.vue'
+import EnterpriseDashboardView from '../views/dashboard/index.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -34,6 +38,10 @@ const router = createRouter({
     { path: '/wms/inventory', component: InventoryView, meta: { requiresAuth: true, title: '库存查询' } },
     { path: '/wms/stockFreeze', component: StockFreezeView, meta: { requiresAuth: true, title: '库存冻结' } },
     { path: '/wms/dashboard', component: DashboardView, meta: { requiresAuth: true, title: '数据统计' } },
+    { path: '/agent/chat', component: AgentChatView, meta: { requiresAuth: true, title: '多Agent助手' } },
+    { path: '/procurement', component: ProcurementView, meta: { requiresAuth: true, title: '采购协同' } },
+    { path: '/production', component: ProductionView, meta: { requiresAuth: true, title: '生产协同' } },
+    { path: '/dashboard/enterprise', component: EnterpriseDashboardView, meta: { requiresAuth: true, title: '跨域协同看板' } },
     {
       path: '/system',
       component: SystemLayout,

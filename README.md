@@ -1,6 +1,6 @@
 # WMS 智能制造多 Agent 协同平台（仓储业务基线）
 
-基于 **Vue 3 + FastAPI + SQLite + LangChain/LangGraph** 的仓储管理系统与 AI 运行时，内置由「调度主管 + 4 位领域专家」组成的多 Agent 智能助手，支持 SSE 流式对话、步骤级时间线展示和代建单据草稿。仓库保持 `D:\wms` 不改名，按整合改造方案增量挂接 LangGraph、轻量 Harness、MCP 与共享契约。
+基于 **Vue 3 + FastAPI + SpringBoot + PostgreSQL/SQLite + LangChain/LangGraph** 的智能制造多 Agent 协同平台，内置由「调度主管 + 4 位仓储专家 + 企业协同主管 + 采购/生产域专家」组成的多 Agent 体系，支持 SSE 流式对话、步骤级时间线、草稿人工确认弹窗闭环、采购/生产业务域与跨领域协同。仓库保持 `D:\wms` 不改名，按整合改造方案增量挂接 LangGraph、轻量 Harness、MCP、SpringBoot 与共享契约。
 
 数据库使用 **SQLite 单文件库**（`fastapi/data/wms.db`）：无需安装数据库服务、无需配置账号/密码/IP/端口，首次启动自动建库建表并写入演示数据。
 
@@ -18,15 +18,20 @@
   - 预警分析专家 `analysis_agent`：低库存预警、补货建议
   - 统计分析专家 `stats_agent`：趋势与分布统计
   - 前端时间线实时展示每一步（分派 → 专家接手 → 工具调用 → 回交 → 汇总）
+  - **草稿确认弹窗闭环**：草稿意图触发 SSE `approval` 帧 → 弹窗展示明细与风险边界 → 携带服务端一次性令牌 `confirmations + resume` 确认或取消 → 时间线审批步骤同步为终态；令牌过期、失效、越权与网络异常均有中文提示
+- **采购协同（SpringBoot）**：供应商、采购申请、采购订单、到货预约、供应商评估、低库存补货建议；到货验收只生成仓储入库草稿，不直接改库存
+- **生产协同（SpringBoot）**：BOM、生产计划、生产工单、领料、完工入库、产能建议；领料与完工只生成仓储草稿，库存扣减/增加由唯一库存服务在仓储审核执行时完成
+- **跨域协同看板**：`POST /agent/enterprise/analyze` 编排「库存不足 → 采购补货建议 → 评估对生产计划的影响」
 
 ## 技术栈
 
 | 端 | 技术 |
 | --- | --- |
 | 前端 | Vue 3、Vite、Pinia、Vue Router、Tailwind CSS 4、ECharts、wangeditor |
-| 后端 | FastAPI、SQLAlchemy 2.x、bcrypt、PyJWT、pydantic-settings |
+| AI 运行时 | FastAPI、SQLAlchemy 2.x、bcrypt、PyJWT、pydantic-settings |
+| 业务后端 | Spring Boot 3.5.7、Java 17、Spring AI MCP Server（Streamable HTTP）、Flyway、jjwt、BCrypt |
+| 数据库 | SQLite（FastAPI 过渡期，WAL + BEGIN IMMEDIATE）；PostgreSQL 16（SpringBoot 业务真相源，五 schema：system / warehouse / procurement / production / ai_platform）；Redis（compose 过渡） |
 | AI | LangChain 1.x（`create_agent`）、LangGraph 1.x（`StateGraph` + `AsyncSqliteSaver` Checkpointer）、官方 Python MCP SDK、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek） |
-| 数据库 | SQLite（Python 内置 sqlite3 驱动，WAL 模式 + BEGIN IMMEDIATE 写事务） |
 
 ## 目录结构
 
@@ -46,12 +51,18 @@ wms/
 │   │   ├── graphs/       # LangGraph StateGraph / 状态 / SQLite Checkpointer
 │   │   ├── harness/      # 轻量 Harness：runtime / dispatcher / lifecycle / context / budget / trajectory / engines
 │   │   └── mcp/          # Tool Registry / 本地 AI 侧 MCP Server / 双轨 Client
-│   └── core/backend_adapter.py  # 调用 SpringBoot 的唯一防腐层（阶段 0 占位）
+│   │   └── domain/       # 阶段 4 采购/生产远程工具目录与 Enterprise Supervisor
+│   └── core/backend_adapter.py  # 调用 SpringBoot 的唯一防腐层（按域切流 + JWT 透传）
+├── springboot/           # 阶段 3/4 业务真相源 + 业务 MCP Server
+│   ├── pom.xml / Dockerfile
+│   └── src/main/
+│       ├── java/com/wms/ # common / security / system / audit / document / warehouse / procurement / production / mcp
+│       └── resources/db/migration/V1__init_schemas.sql  # Flyway 五 schema 基线
 ├── shared/               # 跨端契约：SSE 事件协议 / 错误码 / 防腐层与 MCP 契约
 └── vue/                  # 前端
     └── src/
-        ├── api/          # 接口封装（wms 业务 + agent 助手）
-        ├── views/        # 页面
+        ├── api/          # 接口封装（wms 业务 + agent 助手 + 采购/生产协同）
+        ├── views/        # 页面（wms / agent 含草稿确认弹窗 / procurement / production / dashboard）
         └── utils/        # request 封装 / auth 令牌存取
 ```
 
@@ -123,7 +134,7 @@ npm install
 npm run dev           # 默认 90 端口
 ```
 
-Vite 代理：`/wms/*` 与 `/agent/*` → `http://localhost:8000`。
+Vite 代理：`/wms/*` 与 `/agent/*` → `http://localhost:8000`；`/springboot/*`（去前缀）→ `http://localhost:8080`。使用 `docker compose up -d --build` 可一键启动 postgres / redis / springboot / backend / frontend；默认 `BACKEND_MODE=local` 保证既有演示零回归，设置 `BACKEND_MODE=remote` 与 `BACKEND_REMOTE_DOMAINS=warehouse,procurement,production` 即按域切流到 SpringBoot。两端共享 `TOKEN_SECRET` / `WMS_TOKEN_SECRET` 完成 HS256 JWT 互认。
 
 ## 多 Agent 架构说明
 
@@ -147,12 +158,15 @@ main_agent（调度主管，每轮请求动态构建）
 - 聊天记录（含步骤时间线 JSON）落库 `chat_session` / `chat_message` 两张表，支持多轮记忆与历史回放。
 - Agent 团队的接口定义在 `routers/agent.py`（前缀 `/agent`），需 `Authorization: Bearer <JWT>`。
 
-### 平台演进状态（已落地阶段 0~2）
+### 平台演进状态（已落地阶段 0~4 + 草稿确认弹窗闭环）
 
-- **阶段 0 边界整理**：新增 `core/backend_adapter.py`（按域切流防腐层占位，阶段 3 启用）、`shared/` 事件与接口契约；现有 16 个路由与 SQLite 事务行为不变。
+- **阶段 0 边界整理**：`core/backend_adapter.py`（按域切流防腐层）、`shared/` 事件与接口契约；现有 16 个路由与 SQLite 事务行为不变。
 - **阶段 1 LangGraph 化**：主管改造为 `StateGraph`（`plan / supervise / approval_gate / finalize` + 条件边 + `AsyncSqliteSaver` SQLite Checkpointer，独立库 `data/ai_checkpoint.db`）；`interrupt()`/`resume` 与 `ai_confirm.py` 人工确认令牌打通；专家仍复用 `create_agent` 子图与 16 个 `@tool`，`asyncio.Queue → SSE` 帧格式不变。
-- **阶段 2 MCP + 轻量 Harness**：`HarnessRuntime` 统一管生命周期、上下文预算与滚动摘要、步数/Token 预算、轨迹与评测；`RuntimeDispatcher` 按任务特征自动路由 `LangGraphEngine`（有状态 SOP/审批）或 `NativeLoopEngine`（只读 ReAct 探索），也支持 `mode` 与全局配置覆盖；`ToolRegistry` 统一映射本地 `@tool` 与远程 MCP 工具，本地 MCP Server 用官方 SDK 暴露 AI 侧能力（文档识别预览与只读统计聚合）。
-- **尚未实施**：阶段 3 SpringBoot 双后端 + PostgreSQL 迁移、阶段 4 采购/生产业务域与跨域 Agent；当前不内置 OCR、RAG 或向量检索，`POST /agent/chat` 主链路仍默认走本地 `@tool` 直调（双轨过渡）。
+- **阶段 2 MCP + 轻量 Harness**：`HarnessRuntime` 统一管生命周期、上下文预算与滚动摘要、步数/Token 预算、轨迹与评测；`RuntimeDispatcher` 自动路由 `LangGraphEngine` / `NativeLoopEngine`；`ToolRegistry` 统一本地 `@tool` 与远程 MCP 工具；本地 AI 侧 MCP Server 暴露文档识别预览与只读统计聚合。
+- **草稿确认弹窗闭环**：SSE 新增 `approval` 帧（含服务端一次性令牌、草稿摘要、风险提示与过期时间），前端 `DraftApprovalDialog.vue` 覆盖触发、展示、确认、取消、时间线状态同步与异常提示；取消令牌置 2、确认令牌核销置 1，过期/越权/重复确认一律拒绝并给出中文提示。
+- **阶段 3 SpringBoot + PostgreSQL**：`springboot/` 按 `common / security / system / audit / document / warehouse / procurement / production / mcp` 分域；Flyway 五 schema 基线；共享 HS256 JWT 与 ThreadLocal 身份透传；唯一库存服务（条件 UPDATE + version 乐观锁 + `request_id` 幂等 + 库存/流水/审计同事务）；统一单据状态机；Spring AI MCP Server 暴露业务工具；FastAPI 经防腐层自动透传服务端 JWT 按域切流；`docker-compose.yml` 增补 postgres / redis / springboot。
+- **阶段 4 采购/生产域与跨域协同**：采购（申请/订单/供应商/到货预约/评估/补货建议）与生产（BOM/计划/工单/领料/完工入库/产能建议）全链路；到货验收、领料与完工只生成 status=0 仓储草稿，库存真相仍唯一；新增 6 个远程 MCP 工具与权限矩阵项、Enterprise Supervisor 跨域链路 `POST /agent/enterprise/analyze`，以及前端采购/生产/协同看板视图。
+- **尚未实施**：仓储旧库（SQLite）历史数据向 PostgreSQL 的迁移与一致性核对、LangGraph Checkpointer 切换至 PostgresSaver、RAG/OCR 与向量检索；当前 `POST /agent/chat` 主链路仍默认走本地 16 个 `@tool` 直调（双轨过渡）。
 
 ### 主要接口（/agent 前缀）
 
@@ -160,7 +174,8 @@ main_agent（调度主管，每轮请求动态构建）
 | --- | --- | --- |
 | GET | `/agent/` | 服务探活 |
 | GET | `/agent/agents` | Agent 团队清单 |
-| POST | `/agent/chat` | SSE 流式聊天（body: `{sessionId, message, confirmations?, mode?, approvalRequired?, resume?}`） |
+| POST | `/agent/chat` | SSE 流式聊天（body: `{sessionId, message, confirmations?, mode?, approvalRequired?, resume?}`；事件帧 `step / token / approval / done / error`） |
+| POST | `/agent/enterprise/analyze` | Enterprise Supervisor 跨域协同分析（库存 → 采购 → 生产影响） |
 | GET | `/agent/sessions` | 当前用户会话列表 |
 | GET | `/agent/messages?sessionId=` | 会话内全部消息（含步骤时间线） |
 | DELETE | `/agent/session/{id}` | 删除会话及消息 |
@@ -187,9 +202,14 @@ main_agent（调度主管，每轮请求动态构建）
 ```bash
 cd fastapi
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
-PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 43 个用例（含 SQLite 并发/锁竞争、LangGraph 断点恢复、Harness 评测与 MCP 权限）
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 53 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、防腐层与跨域协同）
 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=35
 ruff check fastapi
+```
+SpringBoot 业务后端（H2 PostgreSQL 兼容模式验证 Flyway 迁移、JWT 互认、唯一库存原子性与采购/生产链路）：
+
+```bash
+cd springboot && mvn test   # 6 个用例
 ```
 
 启用本地 hooks：`bash .githooks/install-hooks.sh`。固定 SHA 验收：`python scripts/check_ci_green.py --target-sha <完整40位SHA> --json`。

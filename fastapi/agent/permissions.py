@@ -61,6 +61,13 @@ TOOL_CAPABILITIES: dict[str, tuple[str, str, set[str], bool]] = {
     "create_stock_out_draft": ("out_order_draft", DRAFT, {"admin"}, True),
     "recognize_document": ("document_recognition", DRAFT, {"admin"}, True),
     "confirm_document_draft": ("document_recognition", DRAFT, {"admin"}, True),
+    # 阶段 4 采购/生产远程 MCP 工具（经 ToolRegistry + 防腐层调用 SpringBoot）
+    "query_procurement_suggestions": ("procurement_insights", READ, {"admin", "user"}, False),
+    "query_purchase_orders": ("procurement_insights", READ, {"admin", "user"}, False),
+    "query_production_orders": ("production_insights", READ, {"admin", "user"}, False),
+    "query_capacity_advice": ("production_insights", READ, {"admin", "user"}, False),
+    "create_purchase_order_draft": ("purchase_order_draft", DRAFT, {"admin"}, True),
+    "create_production_order_draft": ("production_order_draft", DRAFT, {"admin"}, True),
 }
 
 # 明确禁止注册为 AI 工具的高风险动作，供静态检查与测试断言

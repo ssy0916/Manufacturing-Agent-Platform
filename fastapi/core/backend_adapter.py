@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from core.config import settings
+from core.request_auth import get_authorization
 
 
 class BackendUnavailableError(RuntimeError):
@@ -124,3 +125,26 @@ def get_backend_adapter(domain: str) -> BackendAdapter:
     if domain in remote_domains():
         return RemoteBackendAdapter()
     return LocalBackendAdapter()
+
+
+async def call_domain(
+    domain: str,
+    method: str,
+    path: str,
+    *,
+    payload: dict | None = None,
+    params: dict | None = None,
+    request_id: str | None = None,
+    authorization: str | None = None,
+) -> BackendResponse:
+    """业务域统一调用入口：自动透传服务端已验签的 JWT，不在调用方散落鉴权头。"""
+    headers: dict[str, str] = {}
+    auth = authorization or get_authorization()
+    if auth:
+        headers["Authorization"] = auth
+    return await get_backend_adapter(domain).call(
+        BackendRequest(
+            domain=domain, method=method, path=path, payload=payload,
+            params=params, request_id=request_id, headers=headers,
+        )
+    )

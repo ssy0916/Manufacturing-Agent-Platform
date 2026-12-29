@@ -12,17 +12,15 @@
 ## 2. 当前源码事实
 
 - 前端：Vue 3、原生 Fetch ReadableStream、MarkdownIt。
-- 后端：FastAPI、SQLAlchemy 2.x、SSE、JWT。
-- Agent：LangChain 1.x `create_agent` + LangGraph 1.x `StateGraph`（主管状态机、条件边、`AsyncSqliteSaver` 断点恢复、`interrupt()/resume` 审批），Supervisor + 4 个领域专家。
-- Harness / MCP：轻量化实现已落地（阶段 2），含 `HarnessRuntime`、`RuntimeDispatcher`（LangGraphEngine / NativeLoopEngine）、ContextEngine（Token 预算与滚动摘要）、BudgetGuard、TrajectoryRecorder、`ToolRegistry` 与本地 AI 侧 MCP Server；但**尚未接入 SpringBoot 业务 MCP Server**，也不等同于完整 Coding Harness。
+- 后端：FastAPI（AI 运行时 + 过渡期仓储 REST）+ SpringBoot 3.5.7（业务真相源 + 业务 MCP Server），SSE、共享 HS256 JWT。
+- Agent：LangChain 1.x `create_agent` + LangGraph 1.x `StateGraph`（主管状态机、条件边、`AsyncSqliteSaver` 断点恢复、`interrupt()/resume` 审批），Supervisor + 4 个仓储专家 + Enterprise Supervisor + 采购/生产域专家。
+- Harness / MCP：含 `HarnessRuntime`、`RuntimeDispatcher`（LangGraphEngine / NativeLoopEngine）、ContextEngine（Token 预算与滚动摘要）、BudgetGuard、TrajectoryRecorder、`ToolRegistry`、本地 AI 侧 MCP Server，以及 Spring AI 暴露的 SpringBoot 业务 MCP Server（`/mcp`）；不等同于完整 Coding Harness。
 - 模型：`ChatOpenAI` 通过 OpenAI 兼容协议默认连接 DeepSeek，`temperature=0`。
-- 数据库：当前为 SQLite，WAL、`BEGIN IMMEDIATE`、只读连接、原子 Upsert；Graph Checkpoint 独立存 `data/ai_checkpoint.db`。PostgreSQL 迁移在阶段 3，尚未实施。
-- 工具总数：**16 个**，不是旧简历中的 18 个（阶段 2 保留为本地 adapter，经 Tool Registry 统一映射）。
-  - 库存工具 4 个；
-  - 单据工具 6 个，其中 2 个只创建草稿；
-  - 预警工具 2 个；
-  - 统计工具 4 个。
-- 测试：当前测试文件中有 **43 个测试函数**（以实际 pytest 运行结果为准），含路由/参数/任务成功率/预算摘要评测集与断点恢复测试。
+- 数据库：FastAPI 过渡期用 SQLite（WAL、`BEGIN IMMEDIATE`、只读连接、原子 Upsert，Graph Checkpoint 独立存 `data/ai_checkpoint.db`）；SpringBoot 业务真相源用 PostgreSQL 五 schema（system / warehouse / procurement / production / ai_platform，Flyway `V1__init_schemas.sql`）。旧库数据迁移与 PostgresSaver 尚未实施。
+- 工具总数：**本地 16 个 + 阶段 4 远程 MCP 6 个**，不是旧简历中的 18 个（本地 16 个经 Tool Registry 统一映射，远程工具经防腐层调用 SpringBoot）：
+  - 本地仓储工具 16 个：库存 4 + 单据 6（其中 2 个只创建草稿）+ 预警 2 + 统计 4；
+  - 远程采购/生产工具 6 个：只读 4 + 草稿 2（均需 admin + 人工确认令牌）。
+- 测试：FastAPI **53 个 pytest 用例** + SpringBoot **6 个 JUnit 用例**（以实际运行结果为准），含路由/参数/任务成功率/预算摘要评测、断点恢复、草稿审批闭环、防腐层与跨域协同、唯一库存原子性与采购/生产链路。
 - 会话记忆：聊天记录来自数据库 user/assistant 历史，经 ContextEngine 做滚动摘要；LangGraph Checkpointer 保存图执行状态与审批断点，不是 RAG 长期记忆。
 - 识单：当前不内置 OCR，主要接收 OCR 文本，图片 Base64 仅用于计算哈希；本地 MCP Server 只封装识别预览与只读统计聚合。
 
@@ -239,7 +237,7 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### “基于 skill/mcp 或自定义 skill 做工程化 Agent”
 
-本项目可迁移的经验是工具模块化、能力描述、权限和运行治理：聊天主链路的 16 个业务工具仍是 LangChain StructuredTool（本地 adapter，经 Tool Registry 统一映射），另已用官方 MCP SDK 封装 AI 侧本地 MCP Server（文档识别预览、只读统计聚合）；**业务侧 MCP Server、Skill 与完整 Harness 平台尚未实现**，不要混为一谈。
+本项目可迁移的经验是工具模块化、能力描述、权限和运行治理：聊天主链路的 16 个业务工具仍是 LangChain StructuredTool（本地 adapter，经 Tool Registry 统一映射），另用官方 Python MCP SDK 封装了 AI 侧本地 MCP Server（文档识别预览、只读统计聚合），并用 Spring AI MCP Server 将 SpringBoot 仓储/采购/生产能力暴露为业务 MCP 工具；**Skill 与完整 Coding Harness 平台尚未实现**，不要混为一谈。
 
 ### “参与 AI Agent 开源项目开发、宣传推广”
 
@@ -273,11 +271,11 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### 6.3 工具数量
 
-当前是 **16 个业务工具**，不是 18 个。可以准确说成“4 位领域专家、16 个受权限保护的数据工具”。
+当前是**本地 16 个仓储工具 + 阶段 4 新增 6 个采购/生产远程 MCP 工具**，不是 18 个。可以准确说成“4 位仓储专家、16 个本地受权限保护的数据工具，另加 6 个经防腐层调用 SpringBoot 的跨域工具”。
 
 ### 6.4 测试数量
 
-当前测试文件中能数到 **43 个测试函数**（含阶段 1/2 新增的断点恢复、Harness 评测与 MCP 权限用例），不再是旧版 11 个或 30 个。最终对外写数量前，应以实际 CI 运行结果为准。
+当前为 **53 个 pytest 用例**（含断点恢复、Harness 评测、草稿审批闭环、防腐层与跨域协同）与 **6 个 JUnit 用例**（Flyway 迁移、JWT 互认、唯一库存原子性、采购/生产链路），不再是旧版 11 个或 30 个。最终对外写数量前，应以实际 CI 运行结果为准。
 
 ### 6.5 性能数字
 
@@ -289,7 +287,7 @@ Queue 汇聚主管外层事件与专家内部事件
 
 ### 6.7 功能边界
 
-- 不要声称本项目已经实现业务侧 MCP Server、Skill 或 RAG（已实现的只是 AI 侧本地 MCP Server）；
+- 不要声称本项目已经实现 Skill 或 RAG；已实现 AI 侧本地 MCP Server 与 SpringBoot 业务侧 MCP Server（Spring AI），但 MCP 只是协议，不是安全边界；
 - 不要声称多 Agent 一定比单 Agent 效果更好，当前没有路由效果对比评测；
 - 不要声称识单已内置 OCR；
 - 不要声称共享 LLM 单例就是共享记忆；
@@ -323,12 +321,12 @@ request_id 幂等解决同一请求重试；条件库存 UPDATE + rowcount 防�
 
 ### 这个项目下一步最值得做什么？
 
-阶段 0~2 已完成评测集、滚动摘要、预算、轨迹与本地 MCP Server；下一步按改造方案推进：
+阶段 0~4 与前端草稿确认弹窗闭环已落地；下一步按改造方案推进：
 
-1. 补齐草稿创建的人工确认前端闭环（LangGraph `interrupt()/resume` 与 `ai_confirm.py` 已在后端打通）；
-2. 阶段 3 新建 SpringBoot 业务后端与 PostgreSQL 真相库，FastAPI 经 `backend_adapter.py` 按域切流，SpringBoot 暴露业务 MCP Server；
-3. 阶段 4 增量建设采购/生产域与跨域协同 Agent，共享唯一库存真相；
-4. 增加限流、Queue 背压和跨进程事件方案。
+1. 将仓储旧库（SQLite）历史数据迁移至 PostgreSQL 并做一致性核对，LangGraph Checkpointer 切换至 PostgresSaver；
+2. 在真实 PostgreSQL 实例上做并发压测与一致性校验（当前 JUnit 用 H2 PostgreSQL 兼容模式验证）；
+3. 增加限流、Queue 背压和跨进程事件方案；
+4. 补齐细粒度评测集与路由效果对比。
 
 ## 8. 推荐演示顺序
 

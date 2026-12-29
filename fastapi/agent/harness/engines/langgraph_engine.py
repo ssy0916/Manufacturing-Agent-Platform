@@ -35,15 +35,24 @@ class LangGraphEngine(AgentEngine):
                 result = await graph.ainvoke(Command(resume=ctx.resume), config)
             else:
                 result = await graph.ainvoke(
-                    {"question": ctx.question, "history": ctx.messages}, config
+                    {"question": ctx.question, "session_id": ctx.session_id, "history": ctx.messages},
+                    config,
                 )
 
         if "__interrupt__" in result:
-            # 审批挂起：发 waiting_approval 步骤并正常结束本轮 SSE，不占用连接等待 120 秒
+            # 审批挂起：把确认请求（含服务端签发的令牌与草稿摘要）发往前端弹窗，
+            # 本轮 SSE 正常收尾，不占用连接等待用户点击；用户确认/取消后按同 sessionId 恢复。
+            interrupts = result["__interrupt__"]
+            approval = dict(interrupts[0].value) if interrupts else {}
+            approval.setdefault("type", "draft_confirmation")
+            approval.setdefault("sessionId", ctx.session_id)
+            approval.setdefault("status", "waiting_approval")
+            ctx.events.put_nowait({"type": "approval", "approval": approval})
             emit_step(ctx.events, {
                 "type": "approval", "agent": "main_agent", "label": "调度主管",
-                "text": "草稿写操作需要人工确认，请通过确认令牌恢复任务",
+                "text": "草稿写操作需要人工确认，请在弹窗中核对后确认或取消",
                 "status": "waiting_approval", "engine": "langgraph",
+                "key": "approval:main_agent",
             })
             return ""
         return result.get("answer", "")

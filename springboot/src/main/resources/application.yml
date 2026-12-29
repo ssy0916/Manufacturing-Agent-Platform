@@ -1,0 +1,51 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: wms-business-platform
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/wms}
+    username: ${SPRING_DATASOURCE_USERNAME:wms}
+    password: ${SPRING_DATASOURCE_PASSWORD:wms}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 4
+      connection-timeout: 5000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Shanghai
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: wms-business-mcp
+        version: 1.0.0
+        type: STREAMABLE
+        stdio: false
+
+wms:
+  security:
+    # 与 FastAPI TOKEN_SECRET 共享同一 HS256 密钥，保证双后端 JWT 互认
+    token-secret: ${WMS_TOKEN_SECRET:dev-only-change-me-please-set-wms-token-secret}
+    token-header: Authorization
+    token-expire-minutes: ${WMS_TOKEN_EXPIRE_MINUTES:720}
+  cors:
+    allowed-origins: ${CORS_ALLOW_ORIGINS:http://localhost:90,http://127.0.0.1:90}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

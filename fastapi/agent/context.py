@@ -42,6 +42,7 @@ class AgentActor:
     session_id: str | None = None
     request_id: str | None = None
     confirmed: bool = False
+    authorization: str | None = None  # 服务端已验签的 Bearer 令牌，仅供防腐层透传
 
 
 _current_actor: ContextVar[AgentActor | None] = ContextVar("wms_agent_actor", default=None)

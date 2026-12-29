@@ -182,6 +182,16 @@
         </button>
       </div>
     </div>
+
+    <!-- 草稿人工确认弹窗：覆盖触发/展示/确认/取消/状态同步/异常提示 -->
+    <DraftApprovalDialog
+      :approval="approvalRequest"
+      :submitting="approvalSubmitting"
+      :error="approvalError"
+      @confirm="handleApprovalConfirm"
+      @cancel="handleApprovalCancel"
+      @mask-click="handleApprovalMaskClick"
+    />
   </div>
 </template>
 
@@ -190,6 +200,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { ElMessage, ElMessageBox } from '@/utils/toast.js'
 import { chatStream, deleteSession, getAgents, getMessages, getSessions } from '@/api/agent/agent.js'
+import DraftApprovalDialog from './DraftApprovalDialog.vue'
 
 // markdown 实例: 默认配置 html:false(转义输出), 消息内容安全
 const md = new MarkdownIt()
@@ -205,12 +216,19 @@ const sending = ref(false)         // 是否正在流式生成
 const scrollRef = ref(null)        // 消息区DOM(滚动到底部用)
 let abortController = null         // 当前 SSE 请求控制器(停止生成用)
 
+// 草稿人工确认弹窗状态（触发 / 展示 / 确认 / 取消 / 状态同步 / 异常提示）
+const approvalRequest = ref(null)  // 当前待确认的 approval 载荷（含服务端 confirmToken）
+const approvalSubmitting = ref(false) // 确认/取消请求进行中
+const approvalError = ref('')      // 令牌失效/越权/网络异常等中文提示
+
 const QUICK_ASKS = [
   '最近一周入库情况怎么样？',
   '哪些商品库存不足，需要补货？',
   '查询一下库存冻结情况',
-  '各仓库库存分布如何？',
+  '帮我创建一张入库草稿',
 ]
+// 命中草稿意图时先经 LangGraph interrupt() 人工审批挂起，避免草稿写操作静默执行
+const DRAFT_INTENT = /草稿|识单|建单|新建入库|新建出库/
 
 // ==================== 辅助函数 ====================
 // 徽章圆点颜色: 主管紫色, 专家绿色
@@ -295,19 +313,15 @@ const removeSession = async (s) => {
   }
 }
 
-// ==================== 发送消息：乐观插入气泡 + 消费 SSE 回调 ====================
+// ==================== 发送消息 / 审批恢复：乐观插入气泡 + 消费 SSE 回调 ====================
 // 这里不使用响应式 SSE 对象，而是把事件写入 aiMsg；Vue 会追踪其 content/steps/stat 的变化。
 // 由于 sending 期间禁止切换会话，本函数捕获的 aiMsg 始终对应当前页面最后一条回答。
-const sendMessage = async (text) => {
-  if (sending.value) return
-  const content = (typeof text === 'string' ? text : inputText.value).trim()
-  if (!content) return
-
-  const sessionId = currentSessionId.value || ('sess-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))
-  if (!currentSessionId.value) currentSessionId.value = sessionId
-  inputText.value = ''
-
-  messages.value.push({ role: 'user', content, steps: [] })
+const startChatTurn = async (sessionId, content, opts = {}) => {
+  const {
+    confirmations = [], resume = null, approvalRequired = false,
+    approvalAction = null, userBubble = content,
+  } = opts
+  messages.value.push({ role: 'user', content: userBubble, steps: [] })
   const aiMsg = { role: 'assistant', content: '', agent: 'main_agent', steps: [], collapsed: false, streaming: true, stat: null }
   messages.value.push(aiMsg)
   sending.value = true
@@ -317,12 +331,40 @@ const sendMessage = async (text) => {
   await chatStream({
     sessionId,
     message: content,
+    confirmations,
+    resume,
+    approvalRequired,
     signal: abortController.signal,
     // 步骤帧: 按 seq 覆盖为最终态(同一步的 running -> done 共享 seq)
     onStep: (step) => {
+      // 审批终态同步：确认/取消后由恢复轮次下发，把上一轮等待中的 approval 步骤原地覆盖为 done/error
+      if (step.type === 'approval' && step.status !== 'waiting_approval') {
+        for (const m of messages.value) {
+          for (const st of (m.steps || [])) {
+            if (st.type === 'approval' && st.status === 'waiting_approval') {
+              st.status = step.status
+              st.text = step.text
+              st.duration = step.duration
+            }
+          }
+        }
+        approvalRequest.value = null
+        approvalError.value = ''
+        if (approvalAction) return // 恢复轮次不重复追加 approval 步骤，保持时间线唯一
+      }
       const idx = aiMsg.steps.findIndex(s => s.seq === step.seq)
       if (idx >= 0) aiMsg.steps[idx] = step
       else aiMsg.steps.push(step)
+      scrollToBottom()
+    },
+    // 审批挂起帧: 弹出确认框并把 waiting_approval 步骤写入时间线
+    onApproval: (payload) => {
+      const step = payload.step || {}
+      const idx = aiMsg.steps.findIndex(s => s.seq === payload.seq)
+      if (idx >= 0) aiMsg.steps[idx] = step
+      else aiMsg.steps.push(step)
+      approvalRequest.value = payload.approval || null
+      approvalError.value = ''
       scrollToBottom()
     },
     // 文本增量: 追加到回答正文
@@ -343,13 +385,73 @@ const sendMessage = async (text) => {
       ElMessage.error(msg)
       settleRunningSteps(aiMsg, { status: 'error' })  // 兜底: 出错轮次残留的 running 步骤标为失败(红叉)
       aiMsg.streaming = false
-      if (!aiMsg.content && aiMsg.steps.length === 0) {
+      sending.value = false
+      if (approvalAction) {
+        // 审批提交失败：保留弹窗与错误信息，允许重试或改选取消
+        approvalError.value = msg
+      } else if (!aiMsg.content && aiMsg.steps.length === 0) {
         messages.value.splice(messages.value.indexOf(aiMsg), 1)
       }
-      sending.value = false
     },
   })
   scrollToBottom()
+}
+
+const sendMessage = async (text) => {
+  if (sending.value || approvalRequest.value) return // 有待确认草稿时禁止发起新会话轮次
+  const content = (typeof text === 'string' ? text : inputText.value).trim()
+  if (!content) return
+
+  const sessionId = currentSessionId.value || ('sess-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))
+  if (!currentSessionId.value) currentSessionId.value = sessionId
+  inputText.value = ''
+  await startChatTurn(sessionId, content, { approvalRequired: DRAFT_INTENT.test(content) })
+}
+
+// ==================== 草稿人工确认：确认 / 取消 ====================
+// 携带 confirmations + resume 对同一 sessionId 恢复 LangGraph 断点：
+// - 确认：服务端核销令牌，放行草稿工具（仍只建 status=0 草稿）；
+// - 取消：服务端作废令牌，跳过草稿工具并落地「已取消」答复；
+// 两者都会把时间线中的 waiting_approval 步骤同步为终态。
+const handleApprovalConfirm = async () => {
+  const req = approvalRequest.value
+  if (!req || approvalSubmitting.value) return
+  const token = req.confirmToken || req.approvalId
+  approvalSubmitting.value = true
+  approvalError.value = ''
+  await startChatTurn(currentSessionId.value, '确认创建草稿', {
+    confirmations: [token],
+    resume: { approved: true, confirm_token: token },
+    approvalAction: 'confirm',
+    userBubble: '确认创建草稿',
+  })
+  approvalSubmitting.value = false
+  if (!approvalError.value) {
+    approvalRequest.value = null
+    ElMessage.success('人工确认通过，已按草稿流程继续')
+  }
+}
+
+const handleApprovalCancel = async () => {
+  const req = approvalRequest.value
+  if (!req || approvalSubmitting.value) return
+  approvalSubmitting.value = true
+  approvalError.value = ''
+  await startChatTurn(currentSessionId.value, '取消草稿操作', {
+    confirmations: [],
+    resume: { approved: false, reason: '用户取消' },
+    approvalAction: 'cancel',
+    userBubble: '取消草稿操作',
+  })
+  approvalSubmitting.value = false
+  if (!approvalError.value) {
+    approvalRequest.value = null
+    ElMessage.info('已取消草稿操作')
+  }
+}
+
+const handleApprovalMaskClick = () => {
+  ElMessage.warning('请点击「确认创建草稿」或「取消操作」，以同步审批状态')
 }
 
 // 停止生成: 中断 SSE 连接, 本轮已生成内容保留

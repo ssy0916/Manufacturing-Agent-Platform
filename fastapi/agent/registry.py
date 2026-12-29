@@ -45,7 +45,22 @@ AGENTS: list[dict] = [
         "name": "stats_agent",  # 统计分析专家(与 agents.SUB_AGENTS 的工具名一致)
         "label": "统计分析专家",
         "desc": "出入库存趋势、库存接口、单据状态统计",
-    }
+    },
+    {
+        "name": "enterprise_supervisor",  # 阶段 4 企业跨域协同主管
+        "label": "企业协同主管",
+        "desc": "协调库存不足 → 补货/采购建议 → 评估对生产计划的影响",
+    },
+    {
+        "name": "procurement_agent",  # 阶段 4 采购域专家
+        "label": "采购协同专家",
+        "desc": "查询采购补货建议、采购订单与供应商交付，仅建 status=0 草稿",
+    },
+    {
+        "name": "production_agent",  # 阶段 4 生产域专家
+        "label": "生产协同专家",
+        "desc": "查询生产工单、产能建议与领料需求，仅建 status=0 草稿",
+    },
 ]
 
 # 按name快速取出元信息的派生映射(供SSE事件构建/Agent组装时查中文名)
@@ -74,4 +89,11 @@ TOOL_LABELS: dict[str, str] = {
     "stats_warehouse_stock": "仓库库存分布",
     "stats_order_status": "单据状态统计",
     "stats_inventory_structure": "库存结构",
+    # 阶段 4 采购/生产远程工具
+    "query_procurement_suggestions": "采购补货建议",
+    "query_purchase_orders": "查询采购订单",
+    "query_production_orders": "查询生产工单",
+    "query_capacity_advice": "产能影响评估",
+    "create_purchase_order_draft": "创建采购订单草稿",
+    "create_production_order_draft": "创建生产工单草稿",
 }

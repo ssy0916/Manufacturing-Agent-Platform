@@ -51,3 +51,8 @@ class ChatRequest(BaseModel):
     mode: str = "auto"  # Harness 执行引擎：auto / langgraph / native（默认按任务特征自动路由）
     approvalRequired: bool = False  # 是否先经 LangGraph interrupt() 人工审批挂起
     resume: dict | None = None  # LangGraph 断点恢复载荷（含人工确认令牌）
+
+
+class EnterpriseAnalysisRequest(BaseModel):
+    """阶段 4 跨域协同分析请求体（库存不足 → 采购建议 → 生产影响）。"""
+    question: str = Field(..., min_length=1, max_length=2000)

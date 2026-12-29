@@ -34,6 +34,12 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
       },
+      // 阶段 3/4 SpringBoot 业务真相源（共享 JWT，去掉 /springboot 前缀后转发）
+      '/springboot': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/springboot/, ''),
+      },
     },
   },
 })

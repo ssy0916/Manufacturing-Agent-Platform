@@ -40,6 +40,8 @@ from agent.context import AgentActor
 from agent.graphs.state import AgentState
 from agent.registry import AGENT_MAP, TOOL_LABELS
 from core.ai_confirm import validate_confirm_tokens
+from core.approval import TOKEN_CONSUMED, TOKEN_CANCELLED, approval_error_message, issue_draft_approval, mark_confirm_token
+from core.database import SessionLocal
 
 
 DRAFT_TOOLS = {"create_stock_in_draft", "create_stock_out_draft"}
@@ -94,9 +96,22 @@ def build_supervisor_graph(
         if trajectory is not None:
             trajectory.record_node("plan", trace_id, engine)
         # 草稿类写操作先审批再执行，避免“先建草稿再挂起”的倒挂流程
+        approval_request = None
+        if require_approval and actor is not None:
+            with SessionLocal() as db:
+                approval_request = issue_draft_approval(
+                    db,
+                    user_id=actor.user_id,
+                    session_id=state.get("session_id") or actor.session_id or "",
+                    capability="in_order_draft",
+                    question=state.get("question", ""),
+                    payload={"question": state.get("question", ""), "capability": "in_order_draft"},
+                    summary=state.get("question", ""),
+                )
         return {
             "route": "approval_gate" if require_approval else "supervise",
             "context_summary": summary,
+            "approval_request": approval_request,
             "iteration": 1,
         }
 
@@ -166,30 +181,64 @@ def build_supervisor_graph(
         }
 
     async def approval_gate(state: AgentState) -> dict:
-        """人工确认节点：interrupt() 挂起，resume 后用 ai_confirm 令牌校验放行。"""
-        decision = interrupt({
+        """人工确认节点：interrupt() 挂起并下发确认请求；resume 后按决策与令牌放行/取消。"""
+        request = state.get("approval_request") or {
             "type": "draft_confirmation",
             "question": state.get("question", ""),
             "capability": "in_order_draft",
-        })
+        }
+        decision = interrupt(request)
         approved = bool(isinstance(decision, dict) and decision.get("approved"))
         token = decision.get("confirm_token") if isinstance(decision, dict) else None
+        capability = request.get("capability", "in_order_draft")
+        reason = ""
         # 默认拒绝：缺少服务端身份或确认令牌一律不放行，令牌由 ai_confirm 统一校验
         if approved:
-            approved = actor is not None and bool(token) and validate_confirm_tokens(actor.user_id, [token])
+            if actor is None or not token:
+                approved = False
+                reason = "缺少服务端身份或确认令牌"
+            elif not validate_confirm_tokens(actor.user_id, [token], capability=capability):
+                approved = False
+                with SessionLocal() as db:
+                    reason = approval_error_message(db, token, actor.user_id)
+            else:
+                with SessionLocal() as db:
+                    ok_mark = mark_confirm_token(db, token, actor.user_id, TOKEN_CONSUMED)
+                if not ok_mark:
+                    approved = False
+                    with SessionLocal() as db:
+                        reason = approval_error_message(db, token, actor.user_id)
+                else:
+                    # 令牌已核销；草稿工具 guard 仍需前端在 confirmations 中携带同一令牌，
+                    # 由 routers/agent.py 构造 confirmed=True 的 Actor，避免仅靠 resume 绕过校验。
+                    pass
+        else:
+            reason = "用户已取消草稿操作" if decision is not None else "确认请求已拒绝"
+            if token and actor is not None:
+                with SessionLocal() as db:
+                    mark_confirm_token(db, token, actor.user_id, TOKEN_CANCELLED)
+
+        text = "人工确认通过，允许继续" if approved else reason
         step = {
             "type": "approval", "agent": "main_agent", "label": "调度主管",
-            "text": "人工确认通过，允许继续" if approved else "人工确认未通过，已拒绝草稿操作",
-            "status": "done" if approved else "error",
+            "text": text, "status": "done" if approved else "error",
             "duration": round(time.perf_counter() - started, 2),
+            "key": "approval:main_agent",
         }
         _emit_step(events, step)
         if trajectory is not None:
-            trajectory.record_node("approval_gate", trace_id, engine, {"approved": approved})
-        return {"approval_result": {**(decision or {}), "approved": approved}, "needs_approval": False}
+            trajectory.record_node("approval_gate", trace_id, engine, {"approved": approved, "reason": reason})
+        return {
+            "approval_result": {**(decision or {}), "approved": approved, "reason": reason},
+            "approval_status": "approved" if approved else "cancelled",
+            "answer": "" if approved else f"{text}，未创建任何单据。",
+            "needs_approval": False,
+        }
 
     async def finalize(state: AgentState) -> dict:
         """汇总节点：输出统一 summary 步骤并记录轨迹。"""
+        if state.get("approval_status") == "cancelled" and state.get("answer"):
+            _emit_token(events, state["answer"])
         step = {
             "type": "summary", "agent": "main_agent", "label": "调度主管",
             "text": "主管整合最终答复", "status": "done",
@@ -211,7 +260,11 @@ def build_supervisor_graph(
         lambda state: state.get("route", "supervise"),
         {"approval_gate": "approval_gate", "supervise": "supervise"},
     )
-    graph.add_edge("approval_gate", "supervise")
+    graph.add_conditional_edges(
+        "approval_gate",
+        lambda state: "supervise" if state.get("approval_status") == "approved" else "finalize",
+        {"supervise": "supervise", "finalize": "finalize"},
+    )
     graph.add_edge("supervise", "finalize")
     graph.add_edge("finalize", END)
     return graph.compile(checkpointer=checkpointer)

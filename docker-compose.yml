@@ -1,14 +1,58 @@
-# WMS 容器化部署：FastAPI 后端（SQLite）+ Vue/Nginx 前端
+# WMS 智能制造多 Agent 协同平台容器化部署（阶段 3 起）
 # 启动：docker compose up -d --build
-# 说明：数据库为 SQLite 单文件（容器内 /app/data/wms.db），首启自动建表并写入演示数据，
-#       通过 wms-data 卷持久化；无需外部数据库服务与账号密码。
+# 默认：FastAPI 业务路由仍走本地 SQLite（BACKEND_MODE=local），保证既有演示零回归；
+#       采购/生产等新增域与 SpringBoot 已就绪，按需设置 BACKEND_MODE=remote 与
+#       BACKEND_REMOTE_DOMAINS=warehouse,procurement,production 进行分域切流。
+# 安全：FastAPI 与 SpringBoot 共享 TOKEN_SECRET / WMS_TOKEN_SECRET 完成 HS256 JWT 互认。
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wms}
+      POSTGRES_USER: ${POSTGRES_USER:-wms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wms}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wms} -d ${POSTGRES_DB:-wms}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  springboot:
+    build: ./springboot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-wms}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-wms}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-wms}
+      WMS_TOKEN_SECRET: ${TOKEN_SECRET:-dev-only-change-me-please-set-wms-token-secret}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:90,http://127.0.0.1:90}
+    ports:
+      - "8080:8080"
+
   backend:
     build: ./fastapi
     env_file:
       - ./fastapi/.env
     environment:
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:90,http://127.0.0.1:90}
+      BACKEND_MODE: ${BACKEND_MODE:-local}
+      BACKEND_REMOTE_DOMAINS: ${BACKEND_REMOTE_DOMAINS:-}
+      SPRINGBOOT_BASE_URL: http://springboot:8080
+    depends_on:
+      - springboot
     volumes:
       - wms-data:/app/data
     ports:
@@ -23,3 +67,5 @@ services:
 
 volumes:
   wms-data:
+  pg-data:
+  redis-data:
