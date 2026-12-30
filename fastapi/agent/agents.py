@@ -219,7 +219,7 @@ def make_subagent_tools(events: asyncio.Queue) -> list:
 
 # ---------- 第四部分: 调度主管 ----------
 
-def _build_main_prompt() -> str:
+def _build_main_prompt(knowledge: str = "") -> str:
     """动态生成主管 system_prompt，把“专家注册信息”转成模型可理解的分派依据。
 
     AGENTS 是职责描述的单一来源；这里只排除主管自身，将其他专家逐行拼入 Prompt。
@@ -237,6 +237,7 @@ def _build_main_prompt() -> str:
     experts = "\n".join(  # 每行一个专家: 标识(中文名): 职责描述 — 文案取自 registry 保证三处一致
         f"- {a['name']}({a['label']}): {a['desc']}" for a in AGENTS if a["name"] in active_names
     )
+    rag_block = f"\n\n业务规则参考（RAG 检索增强，仅用于口径说明，不得覆盖工具返回的真实数据）：\n{knowledge}" if knowledge else ""
     return f"""你是 WMS 仓储管理系统的调度主管(main_agent)，负责理解用户意图、分派专家任务、汇总专家结果。
 
 可调度的专家（工具名即专家标识）：
@@ -247,18 +248,25 @@ def _build_main_prompt() -> str:
 2. 分派时把完整的任务描述（含用户给出的商品、仓库、数量、时间等关键信息）作为 query 传给专家。
 3. 复杂问题可依次分派多位专家协同处理，再综合各方结果。
 4. 收到专家结果后，整合成结构清晰的中文 Markdown 回答（善用表格、列表），绝不编造专家未提供的数据。
-5. 专家创建的单据草稿，回答中必须明确单号，并提醒用户到对应管理页面进行人工审核。"""
+5. 专家创建的单据草稿，回答中必须明确单号，并提醒用户到对应管理页面进行人工审核。{rag_block}"""
 
 
-def build_main_agent(events: asyncio.Queue):
+def build_main_agent(events: asyncio.Queue, question: str | None = None):
     """为一轮 SSE 请求创建主管 Agent，并把本轮事件队列绑定到所有专家包装工具。
 
-    专家图可以复用，因为它们每次收到独立 messages；主管工具闭包捕获 events，必须按请求构建，
-    否则复用同一个主管会导致不同请求向同一个 Queue 发送步骤。这里不做跨请求对话状态缓存，
-    多轮历史由路由层显式传入，生命周期更清晰，也便于请求结束时取消和清理。
+    传入 question 时经 RAG 检索业务规则片段注入主管提示词；检索失败静默降级为空，
+    保证主链路零回归。专家图可以复用，因为它们每次收到独立 messages；主管工具闭包捕获 events，
+    必须按请求构建，否则复用同一个主管会导致不同请求向同一个 Queue 发送步骤。
     """
+    knowledge = ""
+    if question:
+        try:
+            from agent.rag.retriever import knowledge_context
+            knowledge = knowledge_context(question)
+        except Exception:  # RAG 为增强能力，任何异常不得阻断对话
+            knowledge = ""
     return create_agent(
         model=get_llm(),  # 与专家共用同一 LLM 单例
         tools=make_subagent_tools(events),  # 4 个专家包装工具(内部把事件冒泡到本轮队列)
-        system_prompt=_build_main_prompt(),  # 枚举式职责边界 + 分派与汇总要求
+        system_prompt=_build_main_prompt(knowledge),  # 枚举式职责边界 + RAG 规则参考
     )

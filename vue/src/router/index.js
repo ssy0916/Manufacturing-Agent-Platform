@@ -21,6 +21,7 @@ import AgentChatView from '../views/agent/index.vue'
 import ProcurementView from '../views/procurement/index.vue'
 import ProductionView from '../views/production/index.vue'
 import EnterpriseDashboardView from '../views/dashboard/index.vue'
+import AutomationView from '../views/automation/index.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -42,6 +43,7 @@ const router = createRouter({
     { path: '/procurement', component: ProcurementView, meta: { requiresAuth: true, title: '采购协同' } },
     { path: '/production', component: ProductionView, meta: { requiresAuth: true, title: '生产协同' } },
     { path: '/dashboard/enterprise', component: EnterpriseDashboardView, meta: { requiresAuth: true, title: '跨域协同看板' } },
+    { path: '/automation', component: AutomationView, meta: { requiresAuth: true, title: 'AI 自动化业务' } },
     {
       path: '/system',
       component: SystemLayout,

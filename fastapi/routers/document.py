@@ -7,9 +7,11 @@ AI 识单与人工确认接口：识别只返回候选，确认后才创建 stat
 /confirm：人工核对并提交最终明细；服务端核销确认令牌、校验仓库/商品/库位归属，
          再通过 request_id 幂等创建入库或出库草稿。
 
-==================== 当前能力边界 ====================
-当前版本不内置 OCR 或多模态视觉模型。imageBase64 只用于计算 SHA-256 哈希，不保存图片，
-真正参与物料匹配的是 ocrText；因此不能把本模块描述成已经实现完整图片自动识别。
+==================== OCR 能力边界 ====================
+ocrText 优先使用（前端可自行 OCR 后传文本，零回归）；
+当 ocrText 为空且传入 imageBase64 时，由 agent.ocr 调用可插拔引擎
+（OpenAI 兼容视觉模型 / Tesseract）识别文字，图片只留在内存中、不落盘，
+同时计算 SHA-256 哈希用于识别载荷绑定；识别失败会明确报错，不伪造候选。
 
 ==================== 为什么低置信度仍返回令牌 ====================
 置信度和 requiresConfirmation 用于提示人工核对，不把评分当作可靠的业务写入授权。
@@ -35,8 +37,10 @@ from pydantic import BaseModel, Field
 
 from agent.context import AgentActor, reset_agent_context, set_agent_context
 from agent.material import match_materials, needs_human_confirmation
+from agent.ocr import OcrEngineError, extract_text_from_image
 from agent.permissions import authorize_tool
 from core.ai_confirm import issue_confirm_token
+from core.config import settings
 from core.audit import log_document_operation
 from core.database import ReadSessionLocal, SessionLocal, engine, read_engine
 from core.deps import LoginUserDep
@@ -56,6 +60,7 @@ class RecognizeRequest(BaseModel):
     ocrText: str = Field(default="", max_length=2000, description="图片 OCR 文本；无 OCR 服务时可由前端传入")
     fileName: str = Field(default="", max_length=200)
     imageBase64: str | None = Field(default=None, description="图片 base64，仅计算哈希不留图")
+    pdfBase64: str | None = Field(default=None, description="PDF 询价单 base64（文本层 + 扫描页内嵌图片 OCR）")
     warehouseId: int | None = None
     sessionId: str | None = Field(default=None, max_length=64)
 
@@ -122,11 +127,25 @@ def recognize(body: RecognizeRequest, login_user: LoginUserDep):
     """识别单据图片中的物料行，返回候选与置信度；不建单、不改库存。"""
     actor = _authorize("recognize_document", login_user, body.sessionId, require_confirmation=False)
     image_hash = _image_hash(body.imageBase64)
-    lines = [line.strip() for line in body.ocrText.replace("；", ";").split(";") if line.strip()]
+    ocr_text = body.ocrText.strip()
+    ocr_engine = "provided"
+    if not ocr_text and body.imageBase64:
+        try:
+            ocr_text, ocr_engine = extract_text_from_image(body.imageBase64)
+        except OcrEngineError as exc:
+            return fail(400, f"图片 OCR 识别失败: {exc}")
+    if not ocr_text and body.pdfBase64:
+        from agent.document_parser import DocumentParseError, decode_base64, parse_pdf
+        try:
+            ocr_text, ocr_engine = parse_pdf(decode_base64(body.pdfBase64, settings.pdf_max_bytes))
+        except DocumentParseError as exc:
+            return fail(400, f"PDF 解析失败: {exc}")
+    lines = [line.strip() for line in ocr_text.replace("；", ";").split(";") if line.strip()]
     if not lines and body.fileName:
         lines = [body.fileName]
+        ocr_engine = "fileName"
     if not lines:
-        return fail(400, "请提供 OCR 文本或文件名，当前版本不内含 OCR 引擎")
+        return fail(400, "请提供 OCR 文本、图片或文件名")
 
     items = []
     with ReadSessionLocal() as db:  # 纯查询：物料候选匹配不占写锁
@@ -139,7 +158,13 @@ def recognize(body: RecognizeRequest, login_user: LoginUserDep):
                 "requiresConfirmation": needs_human_confirmation(candidates),
             })
 
-    payload = body.model_dump(exclude={"imageBase64"})
+    # 结构化提取物料/规格/数量并绑定商品目录（保持 items 原契约不变，新增 structuredItems 字段）
+    from agent.document_parser import extract_structured_items
+    from core.automation import bind_materials
+    structured, extractor = extract_structured_items(ocr_text)
+    structured = bind_materials(structured)
+
+    payload = body.model_dump(exclude={"imageBase64", "pdfBase64"})
     payload["imageHash"] = image_hash
     with SessionLocal() as db:
         confirm_token = issue_confirm_token(
@@ -153,6 +178,9 @@ def recognize(body: RecognizeRequest, login_user: LoginUserDep):
         "confirmToken": confirm_token,
         "threshold": CONFIDENCE_THRESHOLD,
         "imageHash": image_hash,
+        "ocrEngine": ocr_engine,
+        "structuredItems": structured,
+        "extractor": extractor,
         "hint": "候选仅供人工核对；必须调用 /agent/document/confirm 并携带确认令牌才会建草稿",
     })
 

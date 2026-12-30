@@ -27,6 +27,9 @@ from core.database import db_file, engine, read_engine
 from core.deps import get_login_user
 from core.exceptions import ApiError, AuthError, ForbiddenError
 from core.init_db import init_database
+from core.request_auth import set_authorization
+from core.domain_routing import resolve_remote_domain
+from core.routing_dispatcher import dispatch_remote
 from models.user import ROLE_ADMIN
 from routers import ALL_ROUTERS
 
@@ -70,6 +73,12 @@ def check_database() -> None:
 async def lifespan(_: FastAPI):
     # 启动：校验数据库 -> 输出启动成功提示
     check_database()
+    try:
+        from agent.rag import sync_knowledge
+        rag_stat = sync_knowledge()
+        print(f"{_GREEN}[OK]{_RESET} RAG 知识库就绪（{rag_stat['total']} 块，幂等同步）")
+    except Exception as e:
+        print(f"{_GRAY}[WARN]{_RESET} RAG 知识库初始化跳过（不影响主链路）: {e}")
     print(f"{_GRAY}{'=' * 46}{_RESET}")
     print(f"{_GREEN}后端服务启动成功{_RESET}")
     print(f"访问地址：{_CYAN}http://localhost:{PORT}{_RESET}")
@@ -88,25 +97,46 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.docs_enabled else None,
 )
 
-# ==================== 统一认证/鉴权中间件 ====================
+# ==================== 统一认证/鉴权与按域切流中间件 ====================
+# 注意：Starlette 中后注册的中间件位于外层，执行顺序为 CORS -> rbac -> domain_routing -> 路由。
 _WRITE_METHODS = {"POST", "PUT", "DELETE", "PATCH"}
+
+
+@app.middleware("http")
+async def domain_routing_middleware(request: Request, call_next):
+    """按域切流（在 rbac 鉴权之后执行）：命中切流清单则经防腐层调用 SpringBoot，
+    未命中域或契约未适配端点继续走本地实现，并通过响应头标注实际后端。"""
+    resp = await dispatch_remote(request)
+    if resp is None:
+        resp = await call_next(request)
+        degraded = getattr(request.state, "backend_degraded", None)
+        if degraded:
+            resp.headers["X-Backend-Route"] = "local-fallback"
+            resp.headers["X-Backend-Degraded"] = degraded
+        elif resolve_remote_domain(request.url.path) is not None:
+            resp.headers["X-Backend-Route"] = "local-fallback"
+    return resp
 
 
 @app.middleware("http")
 async def rbac_middleware(request: Request, call_next):
     """
-    /wms/* 业务接口统一鉴权：
-    - 未携带/携带非法或过期令牌 -> HTTP 401；
-    - 普通用户执行写操作(POST/PUT/DELETE/PATCH) -> HTTP 403（角色仅 admin/user，user 只读）。
+    /wms/* 与 /springboot/* 业务接口统一鉴权：
+    - 未携带/携带非法或过期令牌 -> HTTP 401（与 SpringBoot JwtAuthFilter 口径一致）；
+    - /wms/* 普通用户执行写操作(POST/PUT/DELETE/PATCH) -> HTTP 403；
+      /springboot/* 的角色权限由 SpringBoot 侧独立校验。
     /agent/* 由各端点的 LoginUserDep 自行校验；/auth/login、文档页等公开。
     """
     path = request.url.path
-    if request.method != "OPTIONS" and path.startswith("/wms"):
+    if request.method != "OPTIONS" and (path.startswith("/wms") or path.startswith("/springboot")):
         try:
             login_user = await run_in_threadpool(get_login_user, request)
         except AuthError as e:
             return JSONResponse(status_code=401, content={"code": 401, "msg": e.msg})
-        if request.method in _WRITE_METHODS and login_user.role != ROLE_ADMIN:
+        # get_login_user 在线程池中验签，ContextVar 不会自动回到事件循环；
+        # 在此把已验签令牌写入请求上下文，供防腐层统一透传给 SpringBoot。
+        set_authorization(request.headers.get(settings.token_header))
+        if path.startswith("/wms") and request.method in _WRITE_METHODS and login_user.role != ROLE_ADMIN:
             return JSONResponse(
                 status_code=403,
                 content={"code": 403, "msg": "该操作需要管理员权限"},
@@ -114,7 +144,7 @@ async def rbac_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-# 跨域配置（白名单来自 .env，最后注册以包住鉴权中间件）
+# 跨域配置（白名单来自 .env，最后注册以包住鉴权与切流中间件）
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin.strip() for origin in settings.cors_allow_origins.split(",") if origin.strip()],

@@ -122,6 +122,12 @@ function logout() {
         </svg>
         协同看板
       </router-link>
+      <router-link class="nav-item" :class="{ active: active === 'automation' }" to="/automation">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />
+        </svg>
+        AI 自动化
+      </router-link>
       <router-link class="nav-item" :class="{ active: active === 'agent' }" to="/agent/chat">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="4" width="18" height="14" rx="3" />

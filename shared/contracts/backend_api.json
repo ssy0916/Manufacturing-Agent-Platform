@@ -2,6 +2,37 @@
   "protocol": "wms-backend-acl",
   "version": "1.0",
   "description": "FastAPI -> SpringBoot 防腐层接口契约（阶段 3 启用，先 REST，必要时加 gRPC）",
+  "routing": {
+    "default": {
+      "BACKEND_MODE": "local",
+      "BACKEND_REMOTE_DOMAINS": "",
+      "behavior": "全部请求走 FastAPI 本地 SQLite，既有演示行为零回归"
+    },
+    "remoteExample": {
+      "BACKEND_MODE": "remote",
+      "BACKEND_REMOTE_DOMAINS": "warehouse,procurement,production",
+      "behavior": "命中域经 core/routing_dispatcher + core/remote_contract + core/backend_adapter 调用 SpringBoot；未命中域与未登记契约映射的端点继续走本地"
+    },
+    "localOnlyPrefixes": ["/auth", "/agent", "/system", "/docs", "/redoc", "/openapi.json"],
+    "domainPrefixes": {
+      "warehouse": ["/wms/warehouse", "/wms/area", "/wms/location", "/wms/goods", "/wms/category", "/wms/inventory", "/wms/stockIn", "/wms/stockOut", "/wms/stockFreeze", "/wms/stats", "/springboot/warehouse"],
+      "procurement": ["/wms/supplier", "/springboot/procurement"],
+      "production": ["/springboot/production"],
+      "system": ["/springboot/system"]
+    },
+    "responseHeaders": {
+      "X-Backend-Domain": "请求归属业务域",
+      "X-Backend-Upstream": "springboot（仅切流成功/失败时）",
+      "X-Backend-Route": "remote | local-fallback | remote-error | remote-unavailable",
+      "X-Backend-Degraded": "只读降级时为实际目标域"
+    },
+    "errors": {
+      "A1005": "上游不可达/超时，默认 HTTP 503/504；BACKEND_FALLBACK_TO_LOCAL=true 且无请求体 GET 时降级本地",
+      "upstream401_403": "按 FastAPI 口径返回 HTTP 401/403 + {code,msg}",
+      "upstreamBusinessError": "HTTP 200 + {code,msg}，与 ApiError 一致"
+    },
+    "prerequisite": "启用 remote 前需执行 scripts/migrate_to_postgres.py --apply 将 SQLite 演示数据幂等补录到 PostgreSQL"
+  },
   "auth": {
     "type": "JWT",
     "source": "服务端登录态透传，禁止由模型或请求体注入 user_id/role",

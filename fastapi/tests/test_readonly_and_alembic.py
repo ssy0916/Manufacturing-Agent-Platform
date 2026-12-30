@@ -53,7 +53,7 @@ def test_alembic_version_at_head():
     head = ScriptDirectory(str(ROOT / "alembic")).get_current_head()
     with engine.connect() as conn:
         version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-    assert head == "0001"
+    assert head == "0002"
     assert version == head
 
 

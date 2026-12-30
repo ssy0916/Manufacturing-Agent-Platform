@@ -1,6 +1,6 @@
-# WMS 智能制造多 Agent 协同平台（仓储业务基线）
+# WMS 企微端 AI 自动化业务系统（多 Agent 协同 + 进销存 + 应收应付）
 
-基于 **Vue 3 + FastAPI + SpringBoot + PostgreSQL/SQLite + LangChain/LangGraph** 的智能制造多 Agent 协同平台，内置由「调度主管 + 4 位仓储专家 + 企业协同主管 + 采购/生产域专家」组成的多 Agent 体系，支持 SSE 流式对话、步骤级时间线、草稿人工确认弹窗闭环、采购/生产业务域与跨领域协同。仓库保持 `D:\wms` 不改名，按整合改造方案增量挂接 LangGraph、轻量 Harness、MCP、SpringBoot 与共享契约。
+基于 **Vue 3 + FastAPI + SpringBoot + PostgreSQL/SQLite + LangChain/LangGraph + RAG/OCR** 的 AI 自动化业务系统，打通「企业微信客户询价捕获 → 大模型/RAG 识单提取物料·规格·数量 → 供应商自动询价与比价 → 销售订单/采购订单 → 入库与库存管理 → 应收应付/挂账对账 → CRM 客户档案」全链路，内置由「调度主管 + 4 位仓储专家 + 企业协同主管 + 采购/生产域专家」组成的多 Agent 体系，支持 SSE 流式对话、步骤级时间线、草稿人工确认弹窗闭环与按域切流双后端。仓库保持 `D:\wms` 不改名，按整合改造方案增量演进。
 
 数据库使用 **SQLite 单文件库**（`fastapi/data/wms.db`）：无需安装数据库服务、无需配置账号/密码/IP/端口，首次启动自动建库建表并写入演示数据。
 
@@ -10,6 +10,12 @@
 - **仓库建模**：仓库 → 库区 → 库位 三级结构
 - **库存业务**：入库单、出库单、移库、调整、盘点、冻结、实时库存与库存流水
 - **数据统计**：出入库趋势、仓库库存分布、单据状态、库存结构
+- **企微端 AI 自动化业务链路**：
+  - **企业微信应用**：`GET/POST /wecom/callback` 按官方规范验签（SHA1）与 AES-256-CBC 解密，自动捕获外部客户文本/图片/文件询价资料；`POST /agent/wecom/inbound` 提供无需企微凭证的管理员回放通道，走完全相同的捕获与解析链路；
+  - **AI 识单与结构化提取**：PDF 文本层（pypdf）+ 扫描页内嵌图片 OCR + 图片视觉模型/Tesseract + 文本，优先大模型按 JSON 提取物料/规格/数量，离线自动回退规则提取；结合 RAG 知识库与物料别名归一化匹配商品目录，输出字段级置信度；人工反馈落库统计识别准确率，支撑规则/知识迭代；
+  - **供应商自动询价与比价**：按识别明细自动向供应商发起询价（企微应用/群聊消息或离线 mock 通道），收集报价后按物料行输出最低价、价差、报价数与推荐供应商（同价优先交期短者）；
+  - **销售/采购订单与应收应付**：由比价结果一键生成销售订单与按推荐供应商合并的采购订单，自动生成应收/应付挂账单；支持收付款部分/全额核销（超额拒绝）、按期间生成客户/供应商挂账对账单与应收应付台账；实际出入库仍沿用既有审核流程与唯一库存服务，绝不直接改写库存；
+  - **CRM 客户管理**：客户档案（行业/等级/授信额度/账期/负责人）、联系人（含企微外部联系人 ID 反查客户）、企微/电话/拜访跟进记录与应收余额汇总。
 - **认证与权限**：用户表 + bcrypt 密码哈希 + JWT 登录/过期校验；管理员读写、普通用户只读（401 未登录 / 403 无权限）
 - **AI 智能助手（多 Agent）**：
   - 调度主管 `main_agent`：理解意图、分派任务、汇总结果
@@ -31,7 +37,8 @@
 | AI 运行时 | FastAPI、SQLAlchemy 2.x、bcrypt、PyJWT、pydantic-settings |
 | 业务后端 | Spring Boot 3.5.7、Java 17、Spring AI MCP Server（Streamable HTTP）、Flyway、jjwt、BCrypt |
 | 数据库 | SQLite（FastAPI 过渡期，WAL + BEGIN IMMEDIATE）；PostgreSQL 16（SpringBoot 业务真相源，五 schema：system / warehouse / procurement / production / ai_platform）；Redis（compose 过渡） |
-| AI | LangChain 1.x（`create_agent`）、LangGraph 1.x（`StateGraph` + `AsyncSqliteSaver` / `AsyncPostgresSaver` 可插拔 Checkpointer）、官方 Python MCP SDK、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek） |
+| AI | LangChain 1.x（`create_agent`）、LangGraph 1.x（`StateGraph` + `AsyncSqliteSaver` / `AsyncPostgresSaver` 可插拔 Checkpointer）、官方 Python MCP SDK、langchain-openai（OpenAI 兼容协议，默认接 DeepSeek）、RAG（IDF 哈希/远程 Embeddings）、OCR（视觉模型/Tesseract）、pypdf PDF 解析 + cryptography 企微回调加解密 |
+| 企微接入 | 开放 API `gettoken` / 临时素材下载 / 应用与群聊消息推送；回调 SHA1 验签 + AES-256-CBC 解密 + XML 解析；无凭证时可通过管理员回放端点演示全流程 |
 
 ## 目录结构
 
@@ -50,19 +57,26 @@ wms/
 │   ├── agent/            # 多 Agent：llm / 专家组装 / 注册表 / tools 数据工具
 │   │   ├── graphs/       # LangGraph StateGraph / 状态 / SQLite+PostgreSQL Checkpointer
 │   │   ├── harness/      # 轻量 Harness：runtime / dispatcher / lifecycle / context / budget / trajectory / engines
-│   │   └── mcp/          # Tool Registry / 本地 AI 侧 MCP Server / 双轨 Client
-│   │   └── domain/       # 阶段 4 采购/生产远程工具目录与 Enterprise Supervisor
-│   └── core/backend_adapter.py  # 调用 SpringBoot 的唯一防腐层（按域切流 + JWT 透传）
+│   │   ├── mcp/          # Tool Registry / 本地 AI 侧 MCP Server / 双轨 Client
+│   │   ├── domain/       # 阶段 4 采购/生产远程工具目录与 Enterprise Supervisor
+│   │   ├── rag/          # 知识库 / IDF 哈希+远程 Embeddings / 独立库向量检索
+│   │   └── ocr.py        # 可插拔视觉模型 / Tesseract 图片识别
+│   ├── core/backend_adapter.py  # 调用 SpringBoot 的唯一防腐层（按域切流 + JWT 透传）
+│   ├── core/domain_routing.py / remote_contract.py / routing_dispatcher.py  # 域判定 / 契约适配 / 分发与异常映射
+│   ├── core/wecom.py / automation.py  # 企微开放API与回调加解密 / 询价捕获·比价·订单·应收应付公共逻辑
+│   ├── models/automation.py    # 自动化业务域 ORM（CRM/询价/报价/比价/销售采购/应收应付/对账）
+│   ├── routers/wecom.py / inquiry.py / trade.py  # 企微回调与回放 / 询价比价 / CRM与财务后台
+│   └── agent/document_parser.py  # PDF/图片/文字解析 + 大模型/规则结构化提取
 ├── springboot/           # 阶段 3/4 业务真相源 + 业务 MCP Server
 │   ├── pom.xml / Dockerfile
 │   └── src/main/
-│       ├── java/com/wms/ # common / security / system / audit / document / warehouse / procurement / production / mcp
-│       └── resources/db/migration/V1__init_schemas.sql  # Flyway 五 schema 基线
+│       ├── java/com/wms/ # common / security / system / audit / document / warehouse / procurement / production / mcp / trade
+│       └── resources/db/migration/V1__init_schemas.sql + V2__mro_trade.sql  # Flyway 五 schema 基线 + 自动化业务域
 ├── shared/               # 跨端契约：SSE 事件协议 / 错误码 / 防腐层与 MCP 契约
 └── vue/                  # 前端
     └── src/
-        ├── api/          # 接口封装（wms 业务 + agent 助手 + 采购/生产协同）
-        ├── views/        # 页面（wms / agent 含草稿确认弹窗 / procurement / production / dashboard）
+        ├── api/          # 接口封装（wms 业务 + agent 助手 + 采购/生产协同 + automation）
+        ├── views/        # 页面（wms / agent 含草稿确认弹窗 / procurement / production / dashboard / automation）
         └── utils/        # request 封装 / auth 令牌存取
 ```
 
@@ -134,7 +148,59 @@ npm install
 npm run dev           # 默认 90 端口
 ```
 
-Vite 代理：`/wms/*` 与 `/agent/*` → `http://localhost:8000`；`/springboot/*`（去前缀）→ `http://localhost:8080`。使用 `docker compose up -d --build` 可一键启动 postgres / redis / springboot / backend / frontend；默认 `BACKEND_MODE=local` 保证既有演示零回归，设置 `BACKEND_MODE=remote` 与 `BACKEND_REMOTE_DOMAINS=warehouse,procurement,production` 即按域切流到 SpringBoot。两端共享 `TOKEN_SECRET` / `WMS_TOKEN_SECRET` 完成 HS256 JWT 互认。
+Vite 代理：`/wms/*` 与 `/agent/*` → `http://localhost:8000`；`/springboot/*`（去前缀）→ `http://localhost:8080`。使用 `docker compose up -d --build` 可一键启动 postgres / redis / springboot / backend / frontend；两端共享 `TOKEN_SECRET` / `WMS_TOKEN_SECRET` 完成 HS256 JWT 互认。
+
+### 4.1 按域切流配置
+
+| 配置 | 默认值 | 说明 |
+| --- | --- | --- |
+| `BACKEND_MODE` | `local` | `local` 全部走本地 SQLite（既有演示行为零回归）；`remote` 启用按域切流 |
+| `BACKEND_REMOTE_DOMAINS` | 空 | 切流域白名单，逗号分隔（`warehouse,procurement,production,system`）；空表示全走本地 |
+| `SPRINGBOOT_BASE_URL` | `http://springboot:8080` | 防腐层调用 SpringBoot 基地址 |
+| `SPRINGBOOT_TIMEOUT_SECONDS` | `10` | 上游超时（秒） |
+| `BACKEND_FALLBACK_TO_LOCAL` | `false` | 上游不可达时是否仅对无请求体 GET 降级本地；写请求永不降级，避免双写 |
+
+典型灰度：`BACKEND_MODE=remote` + `BACKEND_REMOTE_DOMAINS=warehouse,procurement,production`。
+执行顺序为 `CORS → rbac 鉴权 → 按域分发 → 本地路由`：
+
+- **域归属**：`/wms/warehouse|area|location|goods|category|inventory|stockIn|stockOut|stockFreeze|stats` → `warehouse`；`/wms/supplier` → `procurement`；`/springboot/<domain>/*` → 对应域透传；`/auth/*`、`/agent/*`、`/system/menu`、`/wms/customer` 等本地专属路径永不切流。
+- **契约适配**：仅 `core/remote_contract.py` 白名单内的端点翻译为 SpringBoot 路径与字段，响应还原为 FastAPI 原 `{code:200, rows, total}` / `{code:200, data}`；未登记端点安全回退本地（响应头 `X-Backend-Route: local-fallback`），保证 16 个路由与前端契约零回归。
+- **认证与幂等**：服务端验签后的 JWT 经 `ContextVar` 透传给 SpringBoot，`X-Request-ID` / `requestId` 透传保持幂等。
+- **异常处理**：上游 401/403 → HTTP 401/403 + `{code,msg}`；上游业务错误 → HTTP 200 + `{code,msg}`；超时/连接失败 → HTTP 503/504 + `{code:"A1005", msg}`（可选只读降级，写请求不降级）。
+- **切流前置**：先执行 `python scripts/migrate_to_postgres.py --apply` 把 SQLite 演示数据幂等补录到 PostgreSQL，再启用 remote，否则切流后会查到空数据。响应头 `X-Backend-Domain` / `X-Backend-Upstream` / `X-Backend-Route` 用于灰度观测。
+
+### 4.2 RAG / OCR
+
+- `GET /agent/rag/status`、`POST /agent/rag/reindex`（管理员）、`GET /agent/rag/search?q=...&topK=3`；启动时幂等同步内置业务知识，主管 Agent 按问题注入 Top-K 规则片段，检索异常静默降级。
+- `POST /agent/document/recognize` 保持原契约：`ocrText` 优先；为空且提供 `imageBase64` 时按 `ocr_engine=auto|vision|tesseract|none` 识别，新增可选 `pdfBase64` 支持 PDF 解析，返回新增 `ocrEngine` / `structuredItems` / `extractor` 字段；识别失败返回 400 中文提示，绝不直接建单。
+
+### 4.3 企微端 AI 自动化业务（询价 → 比价 → 订单 → 应收应付）
+
+默认 `WECOM_ENABLED=false`，不发起企微网络请求，首次启动已预置一条完整演示链路（企微询价 `XJ202612300001` → 识别 3 行物料 → 3 家供应商报价与比价 → 销售订单 `XS202612300001` + 2 张采购订单 → 应收/应付/核销/对账单）。开启真实企微只需在 `fastapi/.env` 配置以下项：
+
+| 配置 | 说明 |
+| --- | --- |
+| `WECOM_ENABLED` | `true` 启用官方回调验签与 AES 解密，并允许调用企微消息推送 API |
+| `WECOM_CORP_ID` / `WECOM_CORP_SECRET` / `WECOM_AGENT_ID` | 企业微信应用凭证（用于 `gettoken` 与消息推送） |
+| `WECOM_TOKEN` / `WECOM_ENCODING_AES_KEY` | 回调 VerificationToken 与 43 位 EncodingAESKey（SHA1 验签 + AES-256-CBC） |
+| `WECOM_SUPPLIER_CHAT_ID` | 供应商企微群聊 ID（可选，用于自动发起询价） |
+| `INQUIRY_EXTRACT_MODE` | `auto`（默认，大模型 JSON 提取失败自动回退离线正则）/ `regex`（纯离线） |
+| `PDF_MAX_BYTES` | 询价 PDF 大小上限，默认 10MB |
+
+核心接口（均沿用 `{code,msg,data}` / `{code,msg,rows,total}`，`/wms/*` 写操作仅管理员）：
+
+| 模块 | 接口 | 说明 |
+| --- | --- | --- |
+| 企微 | `GET/POST /wecom/callback` | 服务器验证与加密消息回调（验签 + 解密 + 自动捕获询价） |
+| 企微 | `POST /agent/wecom/inbound`、`GET /agent/wecom/status`、`GET /agent/wecom/messages` | 管理员回放通道、配置状态、捕获消息列表 |
+| 识单 | `POST /agent/inquiry/parse`、`POST /agent/inquiry/feedback`、`GET /agent/inquiry/accuracy` | PDF/图片/文字结构化提取、人工反馈与准确率统计 |
+| 询价 | `GET /wms/inquiry/list`、`GET /wms/inquiry/{id}`、`POST /wms/inquiry/create`、`POST /wms/inquiry/{id}/recognize` | 询价单管理与 AI 识别 |
+| 比价 | `POST /wms/inquiry/{id}/send`、`POST /wms/quotation/submit`、`GET /wms/quotation/list`、`POST /wms/comparison/{id}`、`GET /wms/comparison/list` | 自动发起询价、收集报价、按物料行比价 |
+| 订单 | `POST /wms/inquiry/{id}/orders`、`GET/POST /wms/salesOrder/*`、`GET/POST /wms/purchaseOrder/*` | 由比价结果生成销售/采购订单并挂账应收应付 |
+| CRM | `GET/POST /wms/crm/customers`、`GET/POST /wms/crm/contacts`、`GET/POST /wms/crm/follow-ups` | 客户档案、联系人（企微外部 ID 绑定）、跟进记录 |
+| 财务 | `GET /wms/finance/bills`、`POST /wms/finance/settle`、`POST/GET /wms/finance/statement`、`GET /wms/finance/ledger` | 应收应付单据、挂账核销、对账单与台账 |
+
+前端「AI 自动化」工作台（`vue/src/views/automation/index.vue`）集成上述链路；SpringBoot 侧 Flyway `V2__mro_trade.sql` + `/trade/**` 提供 PostgreSQL 业务真相源的同域能力。
 
 ## 多 Agent 架构说明
 
@@ -170,7 +236,11 @@ main_agent（调度主管，每轮请求动态构建）
   - Checkpointer 可插拔：`CHECKPOINT_BACKEND=sqlite|postgres` 与 `CHECKPOINT_POSTGRES_URL`，postgres 模式使用 `AsyncPostgresSaver` 并自动 `setup()`；
   - 旧库迁移与一致性核对：`scripts/migrate_to_postgres.py`（默认只读 `--check`，`--apply` 经 SpringBoot `/warehouse/migrate/import` 幂等补录，绝不覆盖 PG 已有真相），配合 `/warehouse/reconcile` 快照核对仓库/商品/库存/流水/单据；
   - 统一监控与执行审计：`/agent/observability/summary`、`/agent/observability/traces/{trace_id}`（管理员），前端协同看板内展示成功率、引擎分布、权限拒绝与轨迹详情。
-- **尚未实施**：RAG/OCR 与向量检索、真实 PostgreSQL 实例上的并发压测与生产切流（本机无 Docker/psql，SpringBoot 以 H2 PostgreSQL 兼容模式完成自动化验证）；当前 `POST /agent/chat` 主链路仍默认走本地 16 个 `@tool` 直调（双轨过渡）。
+- **RAG/OCR 与向量检索（已落地）**：`agent/rag/` 内置 10 条业务规则知识块、IDF 加权本地哈希向量（离线零依赖）+ OpenAI 兼容远程 Embeddings 自动回退，独立库 `data/ai_rag.db`；主管 Agent 按问题检索并注入 `system_prompt`；`agent/ocr.py` 支持视觉模型 / Tesseract 图片识别，接入 `/agent/document/recognize`（`ocrText` 优先，零回归），识别后仍走物料匹配与人工确认闭环。
+- **按域切流后端适配（已落地）**：`core/domain_routing.py` + `core/remote_contract.py` + `core/routing_dispatcher.py` + `core/backend_adapter.py`，详见上方「按域切流配置」；默认 `BACKEND_MODE=local` 零回归。
+- **企微端 AI 自动化业务域（已落地）**：`core/wecom.py`（官方回调验签与 AES 加解密、access_token、素材下载、供应商询价推送）、`agent/document_parser.py`（PDF/图片/文字 + 大模型/规则结构化提取）、`core/automation.py` 与 `routers/wecom.py|inquiry.py|trade.py`、`models/automation.py`（Alembic `0002`）、SpringBoot `V2__mro_trade.sql` + `TradeController`、Vue「AI 自动化」工作台；详见「4.3 企微端 AI 自动化业务」。
+- **真实 PostgreSQL 并发压测**：`scripts/pg_concurrency_benchmark.py` 已提供（库存竞态、幂等、吞吐、psycopg 直连核对）；本机无 Docker/psql 时无法实跑真 PG，SpringBoot 侧以 H2 PostgreSQL 兼容模式完成自动化验证。
+- **当前双轨过渡**：`POST /agent/chat` 主链路仍默认走本地 16 个 `@tool` 直调，采购/生产跨域工具经防腐层调用 SpringBoot。
 
 ### 主要接口（/agent 前缀）
 
@@ -185,6 +255,10 @@ main_agent（调度主管，每轮请求动态构建）
 | DELETE | `/agent/session/{id}` | 删除会话及消息 |
 | GET | `/agent/observability/summary` | 运行监控汇总（管理员） |
 | GET | `/agent/observability/traces/{trace_id}` | 单轮轨迹与步骤时间线复现（管理员） |
+| GET | `/agent/rag/status` | RAG 知识库状态（块数、向量模式） |
+| POST | `/agent/rag/reindex` | 管理员重建/同步知识库向量 |
+| GET | `/agent/rag/search?q=&topK=` | 业务规则 Top-K 语义检索 |
+| POST | `/agent/document/recognize` | 识别单据图片或 OCR 文本，返回物料候选与一次性确认令牌 |
 
 ## 可靠性设计
 
@@ -208,14 +282,20 @@ main_agent（调度主管，每轮请求动态构建）
 ```bash
 cd fastapi
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
-PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 61 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、防腐层、迁移核对与监控审计）
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 93 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、按域切流与契约适配、PG 压测脚本、RAG/OCR、企微回调与 AI 自动化业务链路、防腐层、迁移核对与监控审计）
 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=35
 ruff check fastapi
 ```
 SpringBoot 业务后端（H2 PostgreSQL 兼容模式验证 Flyway 迁移、JWT 互认、唯一库存原子性、采购/生产链路与旧库迁移幂等性）：
 
 ```bash
-cd springboot && mvn test   # 9 个用例
+cd springboot && mvn test   # 10 个用例（含 V2 迁移、CRM/比价/销售订单/应收核销与对账）
+```
+
+Linux 服务器部署（自动跑测试、构建并启动 compose，幂等不清理数据卷）：
+
+```bash
+bash scripts/deploy.sh
 ```
 
 旧库迁移与一致性核对（只读核对为默认，`--apply` 仅补录缺失数据）：
@@ -223,6 +303,15 @@ cd springboot && mvn test   # 9 个用例
 ```bash
 python scripts/migrate_to_postgres.py --check --username admin --password <pwd>
 python scripts/migrate_to_postgres.py --apply --token <JWT> --json-out migration-report.json
+```
+
+真实 PostgreSQL + SpringBoot 并发压测（库存竞态、幂等、吞吐与 PG 直连一致性核对）：
+
+```bash
+python scripts/pg_concurrency_benchmark.py --check-only --token <JWT> --pg-dsn postgresql://wms:wms@localhost:5432/wms
+python scripts/pg_concurrency_benchmark.py --username admin --password <pwd> \
+  --pg-dsn postgresql://wms:wms@localhost:5432/wms --buyers 20 --stock 10 --workers 20 \
+  --json-out pg-benchmark-report.json
 ```
 
 启用本地 hooks：`bash .githooks/install-hooks.sh`。固定 SHA 验收：`python scripts/check_ci_green.py --target-sha <完整40位SHA> --json`。
@@ -266,5 +355,7 @@ python -c "import sqlite3; src=sqlite3.connect('fastapi/data/wms.db'); dst=sqlit
 
 ## 已知待办
 
-- SQLite 为单写者模型：写事务串行执行（BEGIN IMMEDIATE + busy_timeout），适合中小规模部署；高并发写入场景建议迁移到客户端-服务器型数据库。
-- 生产部署建议：`DOCS_ENABLED=false`、CORS 白名单收紧为实际域名、拆分前后端静态托管。
+- SQLite 为单写者模型：写事务串行执行（BEGIN IMMEDIATE + busy_timeout），适合中小规模部署；高并发写入场景建议迁移到客户端-服务器型数据库（切流至 SpringBoot + PostgreSQL 后由唯一库存服务承载）。
+- 企业微信真实回调需企业凭证（`WECOM_CORP_ID` / `WECOM_CORP_SECRET` / `WECOM_TOKEN` / `WECOM_ENCODING_AES_KEY`）及公网可达回调地址；未配置时可通过 `/agent/wecom/inbound` 回放同一链路，不会伪造企微发送回执。
+- 扫描版 PDF 的页内嵌图片 OCR 依赖视觉模型或本机 Tesseract（`chi_sim+eng`）；纯文本 PDF 离线零依赖。
+- 生产部署建议：`DOCS_ENABLED=false`、CORS 白名单收紧为实际域名、拆分前后端静态托管、轮换数据库/API 密钥并停用演示种子账号。

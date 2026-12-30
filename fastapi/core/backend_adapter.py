@@ -33,8 +33,42 @@ from core.config import settings
 from core.request_auth import get_authorization
 
 
+KNOWN_DOMAINS = frozenset({"warehouse", "procurement", "production", "system"})
+"""允许按域切流的业务域白名单（未知域一律视为未命中，继续走本地实现）。"""
+
+
 class BackendUnavailableError(RuntimeError):
-    """目标业务域尚未接入 SpringBoot 或防腐层未启用时抛出。"""
+    """目标业务域尚未接入 SpringBoot、防腐层未启用或上游不可达时抛出。"""
+
+    def __init__(
+        self,
+        message: str = "后端业务域不可用",
+        *,
+        domain: str | None = None,
+        status_code: int = 503,
+        code: str = "A1005",
+    ) -> None:
+        super().__init__(message)
+        self.domain = domain
+        self.status_code = status_code
+        self.code = code
+
+
+class BackendUpstreamError(BackendUnavailableError):
+    """SpringBoot 已响应但返回 HTTP 错误状态或业务失败（需按契约映射给前端）。"""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        domain: str | None = None,
+        status_code: int,
+        code: int,
+        data: object = None,
+    ) -> None:
+        super().__init__(message, domain=domain, status_code=status_code, code=str(code))
+        self.upstream_code = code
+        self.data = data
 
 
 @dataclass(frozen=True)
@@ -58,6 +92,7 @@ class BackendResponse:
     msg: str
     data: object = None
     upstream: str = "local"
+    raw: dict | None = None  # 上游原始 JSON，供契约适配层还原 rows/total 等字段
 
 
 class BackendAdapter(ABC):
@@ -101,23 +136,60 @@ class RemoteBackendAdapter(BackendAdapter):
                 resp = await client.request(
                     req.method.upper(), url, json=req.payload, params=req.params, headers=headers
                 )
-                resp.raise_for_status()
-                body = resp.json()
-        except httpx.HTTPError as exc:
-            raise BackendUnavailableError(f"SpringBoot 业务调用失败: {exc}") from exc
+        except httpx.TimeoutException as exc:
+            raise BackendUnavailableError(
+                f"SpringBoot 业务调用超时（{req.domain}）: {exc}",
+                domain=req.domain, status_code=504,
+            ) from exc
+        except httpx.RequestError as exc:
+            raise BackendUnavailableError(
+                f"SpringBoot 业务调用失败（{req.domain}）: {exc}",
+                domain=req.domain, status_code=503,
+            ) from exc
+
+        try:
+            body = resp.json()
+        except ValueError as exc:
+            raise BackendUnavailableError(
+                f"SpringBoot 返回非 JSON 响应（{req.domain}, HTTP {resp.status_code}）",
+                domain=req.domain, status_code=502,
+            ) from exc
+        if not isinstance(body, dict):
+            raise BackendUnavailableError(
+                f"SpringBoot 响应格式异常（{req.domain}）",
+                domain=req.domain, status_code=502,
+            )
+
+        code = int(body.get("code", 0 if resp.is_success else resp.status_code))
+        msg = str(body.get("msg") or "")
+        data = body.get("data")
+        if not resp.is_success or code not in (0, 200):
+            raise BackendUpstreamError(
+                msg or f"SpringBoot 业务调用失败（HTTP {resp.status_code}）",
+                domain=req.domain, status_code=resp.status_code, code=code, data=data,
+            )
         return BackendResponse(
-            code=int(body.get("code", 0)),
-            msg=str(body.get("msg", "")),
-            data=body.get("data"),
+            code=200,
+            msg=msg or "操作成功",
+            data=data,
             upstream="springboot",
+            raw=body,
         )
 
 
 def remote_domains() -> set[str]:
-    """解析已切流到 SpringBoot 的业务域（按域灰度，避免一次性搬空 16 个路由）。"""
-    if settings.backend_mode != "remote":
+    """解析已切流到 SpringBoot 的业务域（按域灰度，避免一次性搬空 16 个路由）。
+
+    backend_mode 非 remote 或清单为空时一律返回空集；大小写/空白容错，
+    未知域被忽略，避免配置拼写错误导致静默切流失败。
+    """
+    if (settings.backend_mode or "local").strip().lower() != "remote":
         return set()
-    return {d.strip() for d in settings.backend_remote_domains.split(",") if d.strip()}
+    return {
+        part.strip().lower()
+        for part in (settings.backend_remote_domains or "").split(",")
+        if part.strip().lower() in KNOWN_DOMAINS
+    }
 
 
 def get_backend_adapter(domain: str) -> BackendAdapter:

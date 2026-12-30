@@ -14,6 +14,7 @@ from sqlalchemy import text
 from core.ai_platform_db import ensure_ai_platform_tables
 from core.database import BASE_DIR, database_url, engine
 # 显式导入全部模型，确保 metadata 注册所有业务表（含无路由直接引用的 menu 表）
+from models import automation as _automation  # noqa: F401
 from models import chat as _chat  # noqa: F401
 from models import menu as _menu  # noqa: F401
 from models import user as _user  # noqa: F401
@@ -69,6 +70,7 @@ def _seed_demo_data() -> None:
         _seed_inventory(conn)
         _seed_documents(conn)
         _seed_material_alias(conn)
+        _seed_automation(conn)
         # 仓库级库存真相：按期初实时库存汇总落账（warehouse_id + goods_id 唯一）
         conn.execute(text("""
             INSERT INTO warehouse_inventory (warehouse_id, goods_id, qty, frozen_qty)
@@ -280,4 +282,161 @@ def _seed_material_alias(conn) -> None:
         (1, "PD快充头", "pd快充头", "manual", "admin"),
         (2, "Type-C数据线", "typec数据线", "manual", "admin"),
         (4, "0603电容", "0603电容", "manual", "admin"),
+    ])
+
+
+def _seed_automation(conn) -> None:
+    """企微端 AI 自动化业务域演示数据：CRM / 询价→比价→销售采购订单→应收应付与对账。"""
+    _bulk(conn, """
+        INSERT INTO crm_customer
+            (customer_id, customer_code, industry, level, credit_limit, settlement_days, owner, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, "CRM001", "智能硬件", "A", 500000, 15, "admin", 1),
+        (2, "CRM002", "软件与办公服务", "B", 200000, 30, "admin", 1),
+        (3, "CRM003", "工业品批发", "B", 150000, 0, "admin", 1),
+        (4, "CRM004", "建设工程", "A", 800000, 15, "admin", 1),
+    ])
+    _bulk(conn, """
+        INSERT INTO crm_contact (customer_id, name, title, phone, wecom_external_user_id, is_primary)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, [
+        (1, "刘志明", "采购经理", "13811112222", "wmExtUser001", 1),
+        (4, "张德福", "项目采购负责人", "010-66667777", "wmExtUser004", 1),
+    ])
+    _bulk(conn, """
+        INSERT INTO crm_follow_up (customer_id, channel, content, create_by, create_time)
+        VALUES (?, ?, ?, ?, ?)
+    """, [
+        (4, "wecom", "客户通过企微发送轴承/胶带/缠绕膜询价单，已自动识别并转供应商比价", "admin", "2026-12-30 10:05:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO wecom_message
+            (external_user_id, customer_id, msg_type, content, file_name, inquiry_id, status, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("wmExtUser004", 4, "text", "需要 深沟球轴承 6204-2RS 20个、封箱胶带 48mm*150m 50卷、PE缠绕膜 50cm*300m 10卷",
+         None, 1, 1, "2026-12-30 10:00:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO inquiry_order
+            (inquiry_id, inquiry_no, source, customer_id, external_user_id, wecom_msg_id,
+             raw_text, file_type, status, create_by, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, "XJ202612300001", "wecom", 4, "wmExtUser004", "demo-msg-001",
+         "需要 深沟球轴承 6204-2RS 20个、封箱胶带 48mm*150m 50卷、PE缠绕膜 50cm*300m 10卷",
+         "text", 4, "admin", "2026-12-30 10:00:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO inquiry_item
+            (inquiry_id, line_no, raw_text, goods_id, goods_name, spec, qty, unit, confidence)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, 1, "深沟球轴承 6204-2RS 20个", 20, "深沟球轴承 6204-2RS", "6204-2RS/铬钢/双面密封", 20, "个", 0.9600),
+        (1, 2, "封箱胶带 48mm*150m 50卷", 19, "封箱胶带 48mm*150m", "48mm*150m/透明", 50, "卷", 0.9400),
+        (1, 3, "PE缠绕膜 50cm*300m 10卷", 18, "PE缠绕膜 50cm*300m", "50cm*300m/2.5kg", 10, "卷", 0.9200),
+    ])
+    _bulk(conn, """
+        INSERT INTO supplier_inquiry (si_no, inquiry_id, supplier_id, channel, status, sent_at, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("XJG202612300001", 1, 4, "mock", 2, "2026-12-30 10:02:00", "2026-12-30 10:02:00"),
+        ("XJG202612300002", 1, 6, "mock", 2, "2026-12-30 10:02:00", "2026-12-30 10:02:00"),
+        ("XJG202612300003", 1, 7, "mock", 2, "2026-12-30 10:02:00", "2026-12-30 10:02:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO supplier_quote
+            (supplier_inquiry_id, inquiry_id, supplier_id, goods_id, unit_price, qty, lead_days, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, 1, 4, 20, 65.00, 20, 3, "2026-12-30 10:15:00"),
+        (3, 1, 7, 20, 62.50, 20, 5, "2026-12-30 10:18:00"),
+        (1, 1, 4, 19, 7.20, 50, 2, "2026-12-30 10:15:00"),
+        (2, 1, 6, 19, 6.80, 50, 1, "2026-12-30 10:20:00"),
+        (1, 1, 4, 18, 29.50, 10, 3, "2026-12-30 10:15:00"),
+        (2, 1, 6, 18, 28.00, 10, 1, "2026-12-30 10:20:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO comparison_result
+            (inquiry_id, goods_id, recommended_supplier_id, recommended_price, lowest_price,
+             highest_price, price_spread, quote_count, detail_json, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, 20, 7, 62.50, 62.50, 65.00, 2.50, 2, '[{"supplierId":4,"unitPrice":65.00,"leadDays":3},{"supplierId":7,"unitPrice":62.50,"leadDays":5}]', "2026-12-30 10:25:00"),
+        (1, 19, 6, 6.80, 6.80, 7.20, 0.40, 2, '[{"supplierId":4,"unitPrice":7.20,"leadDays":2},{"supplierId":6,"unitPrice":6.80,"leadDays":1}]', "2026-12-30 10:25:00"),
+        (1, 18, 6, 28.00, 28.00, 29.50, 1.50, 2, '[{"supplierId":4,"unitPrice":29.50,"leadDays":3},{"supplierId":6,"unitPrice":28.00,"leadDays":1}]', "2026-12-30 10:25:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO sales_order
+            (sales_order_id, sales_order_no, inquiry_id, customer_id, warehouse_id,
+             total_amount, status, create_by, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, "XS202612300001", 1, 4, 1, 2920.00, 1, "admin", "2026-12-30 10:30:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO sales_order_item (sales_order_id, goods_id, qty, unit_price, amount)
+        VALUES (?, ?, ?, ?, ?)
+    """, [
+        (1, 20, 20, 95.00, 1900.00),
+        (1, 19, 50, 12.00, 600.00),
+        (1, 18, 10, 42.00, 420.00),
+    ])
+    _bulk(conn, """
+        INSERT INTO trade_purchase_order
+            (po_id, po_no, inquiry_id, sales_order_id, supplier_id, warehouse_id,
+             total_amount, status, create_by, create_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        (1, "CG202612300001", 1, 1, 7, 1, 1250.00, 1, "admin", "2026-12-30 10:32:00"),
+        (2, "CG202612300002", 1, 1, 6, 1, 620.00, 1, "admin", "2026-12-30 10:32:00"),
+    ])
+    _bulk(conn, """
+        INSERT INTO trade_purchase_order_item (po_id, goods_id, qty, unit_price, amount)
+        VALUES (?, ?, ?, ?, ?)
+    """, [
+        (1, 20, 20, 62.50, 1250.00),
+        (2, 19, 50, 6.80, 340.00),
+        (2, 18, 10, 28.00, 280.00),
+    ])
+    _bulk(conn, """
+        INSERT INTO receivable
+            (ar_no, customer_id, source_type, source_id, source_no, amount, settled_amount, due_date, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("YS202612300001", 4, "sales_order", 1, "XS202612300001", 2920.00, 920.00, "2027-01-14", 1),
+    ])
+    _bulk(conn, """
+        INSERT INTO payable
+            (ap_no, supplier_id, source_type, source_id, source_no, amount, settled_amount, due_date, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("YF202612300001", 7, "trade_purchase_order", 1, "CG202612300001", 1250.00, 0, "2027-01-29", 0),
+        ("YF202612300002", 6, "trade_purchase_order", 2, "CG202612300002", 620.00, 620.00, "2027-01-29", 2),
+    ])
+    _bulk(conn, """
+        INSERT INTO settlement_record (settle_no, side, bill_id, amount, method, reference_no, create_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("JS202612300001", "receivable", 1, 920.00, "transfer", "DEMO-BANK-001", "admin"),
+        ("JF202612300002", "payable", 2, 620.00, "wecom", "DEMO-WECOM-002", "admin"),
+    ])
+    _bulk(conn, """
+        INSERT INTO account_statement
+            (statement_no, side, partner_type, partner_id, period_start, period_end,
+             total_amount, settled_amount, balance, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("DZ202612300001", "receivable", "customer", 4, "2026-12-01", "2026-12-31", 2920.00, 920.00, 2000.00, 1),
+    ])
+    _bulk(conn, """
+        INSERT INTO recognition_feedback
+            (source, engine, raw_text, confidence, feedback, accuracy_score, create_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, [
+        ("inquiry", "regex", "深沟球轴承 6204-2RS 20个", 0.9600, "accepted", 1.0000, "admin"),
+        ("inquiry", "regex", "封箱胶带 48mm*150m 50卷", 0.9400, "accepted", 1.0000, "admin"),
+        ("inquiry", "regex", "PE缠绕膜 50cm*300m 10卷", 0.9200, "accepted", 1.0000, "admin"),
+        ("inquiry", "regex", "轴承 6204 20套", 0.7000, "corrected", 0.0000, "admin"),
     ])

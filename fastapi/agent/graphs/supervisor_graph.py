@@ -117,7 +117,10 @@ def build_supervisor_graph(
 
     async def supervise(state: AgentState) -> dict:
         """主管节点：运行 Supervisor + 专家子图，把外层 dispatch/token 与专家内部事件合并入队。"""
-        main_agent = factory(events)
+        try:
+            main_agent = factory(events, question=state.get("question") or "")
+        except TypeError:  # 兼容测试中注入的单参数假主管工厂
+            main_agent = factory(events)
         history = state.get("history") or [{"role": "user", "content": state.get("question", "")}]
         answer_parts: list[str] = []
         dispatch: dict[str, tuple[float, str]] = {}  # tool_call_id -> (开始时间, 专家名)

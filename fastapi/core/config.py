@@ -43,14 +43,39 @@ class Settings(BaseSettings):
 
     # 平台演进配置（阶段 0~2 占位，阶段 3 起启用双后端切流）
     backend_mode: str = "local"          # local: 业务仍由 FastAPI 直连 / remote: 经防腐层调用 SpringBoot
-    backend_remote_domains: str = ""     # 按域切流清单，逗号分隔（如 procurement,production）；空表示全走 local
+    backend_remote_domains: str = ""     # 按域切流清单，逗号分隔（如 warehouse,procurement,production）；空表示全走 local
     springboot_base_url: str = "http://springboot:8080"  # 阶段 3 SpringBoot REST 地址（先 REST，必要时再 gRPC）
     springboot_timeout_seconds: float = 10.0
+    backend_fallback_to_local: bool = False  # remote 上游不可达时是否仅对只读请求降级本地（默认关闭，避免双写与真相分叉）
     checkpoint_db_path: str | None = None  # LangGraph SQLite Checkpointer 独立库，默认 data/ai_checkpoint.db
     checkpoint_backend: str = "sqlite"     # sqlite: 阶段 1~3 默认 / postgres: AsyncPostgresSaver（阶段 4 统一）
     checkpoint_postgres_url: str | None = None  # PostgreSQL Checkpoint 连接串，postgres 模式必填
     harness_dispatcher_mode: str = "auto"  # auto: 按任务特征自动路由 / langgraph / native
     mcp_server_enabled: bool = False       # 阶段 2 本地 AI 侧 MCP Server 开关
+
+    # RAG 知识检索（离线默认可用，remote 向量模型失败自动回退本地哈希向量）
+    rag_enabled: bool = True
+    rag_embedding_mode: str = "auto"       # auto | local | remote
+    rag_embedding_model: str = "text-embedding-3-small"
+    rag_top_k: int = 3
+    rag_db_path: str | None = None         # 默认 data/ai_rag.db，独立库避免争抢主库写锁
+
+    # OCR 识单（ocrText 优先；仅当无文本且传了 imageBase64 时调用图片识别引擎）
+    ocr_engine: str = "auto"               # auto | vision | tesseract | none
+    ocr_vision_model: str | None = None    # 视觉模型名，默认复用 llm_name
+    ocr_timeout_seconds: float = 15.0
+
+    # 企业微信开放 API（默认关闭，无凭证环境零回归；开启后走真实回调验签/加解密/消息捕获）
+    wecom_enabled: bool = False
+    wecom_corp_id: str = ""
+    wecom_corp_secret: str = ""
+    wecom_agent_id: int = 0
+    wecom_token: str = ""                  # 回调 VerificationToken
+    wecom_encoding_aes_key: str = ""       # 回调 EncodingAESKey（43 位）
+    wecom_timeout_seconds: float = 10.0
+    wecom_supplier_chat_id: str = ""       # 供应商企微群聊 ID（可选，用于自动发起询价）
+    pdf_max_bytes: int = 10 * 1024 * 1024  # 询价 PDF 大小上限
+    inquiry_extract_mode: str = "auto"     # auto | llm | regex（大模型不可用时自动回退规则提取）
 
     # 上传文件基础路径
     profile: str  # 上传文件根目录(头像/通用上传都存放于此)

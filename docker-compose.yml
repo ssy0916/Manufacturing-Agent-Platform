@@ -1,8 +1,9 @@
 # WMS 智能制造多 Agent 协同平台容器化部署（阶段 3 起）
 # 启动：docker compose up -d --build
-# 默认：FastAPI 业务路由仍走本地 SQLite（BACKEND_MODE=local），保证既有演示零回归；
-#       采购/生产等新增域与 SpringBoot 已就绪，按需设置 BACKEND_MODE=remote 与
-#       BACKEND_REMOTE_DOMAINS=warehouse,procurement,production 进行分域切流。
+# 默认：BACKEND_MODE=local，FastAPI 业务路由走本地 SQLite，保证既有演示零回归；
+# 切流：设置 BACKEND_MODE=remote 与 BACKEND_REMOTE_DOMAINS=warehouse,procurement,production，
+#       命中域经防腐层 + 契约适配调用 SpringBoot，未命中域与未适配端点继续走本地；
+#       切流前需先执行 scripts/migrate_to_postgres.py --apply 幂等补录演示数据到 PG。
 # 安全：FastAPI 与 SpringBoot 共享 TOKEN_SECRET / WMS_TOKEN_SECRET 完成 HS256 JWT 互认。
 services:
   postgres:
@@ -50,9 +51,19 @@ services:
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:90,http://127.0.0.1:90}
       BACKEND_MODE: ${BACKEND_MODE:-local}
       BACKEND_REMOTE_DOMAINS: ${BACKEND_REMOTE_DOMAINS:-}
+      BACKEND_FALLBACK_TO_LOCAL: ${BACKEND_FALLBACK_TO_LOCAL:-false}
       SPRINGBOOT_BASE_URL: http://springboot:8080
+      SPRINGBOOT_TIMEOUT_SECONDS: ${SPRINGBOOT_TIMEOUT_SECONDS:-10}
       CHECKPOINT_BACKEND: ${CHECKPOINT_BACKEND:-sqlite}
       CHECKPOINT_POSTGRES_URL: ${CHECKPOINT_POSTGRES_URL:-postgresql://wms:wms@postgres:5432/wms}
+      WECOM_ENABLED: ${WECOM_ENABLED:-false}
+      WECOM_CORP_ID: ${WECOM_CORP_ID:-}
+      WECOM_CORP_SECRET: ${WECOM_CORP_SECRET:-}
+      WECOM_AGENT_ID: ${WECOM_AGENT_ID:-0}
+      WECOM_TOKEN: ${WECOM_TOKEN:-}
+      WECOM_ENCODING_AES_KEY: ${WECOM_ENCODING_AES_KEY:-}
+      WECOM_SUPPLIER_CHAT_ID: ${WECOM_SUPPLIER_CHAT_ID:-}
+      INQUIRY_EXTRACT_MODE: ${INQUIRY_EXTRACT_MODE:-auto}
     depends_on:
       - springboot
     volumes:
