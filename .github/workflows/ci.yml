@@ -1,13 +1,19 @@
-name: WMS CI
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend-quality:
+    name: Python / Ruff + Pytest
     runs-on: ubuntu-latest
     env:
       TOKEN_HEADER: Authorization
@@ -23,6 +29,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: fastapi/requirements-dev.txt
       - name: Install dependencies
         run: pip install -r fastapi/requirements-dev.txt
       - name: Ruff
@@ -31,9 +39,64 @@ jobs:
         working-directory: fastapi
         env:
           PYTHONPATH: .
-        run: python -m pytest tests -q --cov=. --cov-report=xml --cov-report=term-missing --cov-fail-under=35
+        run: |
+          set -o pipefail
+          python -m pytest tests -q --cov=. --cov-report=xml --cov-report=term-missing --cov-fail-under=35 | tee pytest.log
+          {
+            echo "### Python Tests (Ruff + Pytest)"
+            echo ""
+            echo '```'
+            tail -n 6 pytest.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         with:
           name: coverage-xml
           path: fastapi/coverage.xml
+
+  springboot-tests:
+    name: SpringBoot / Maven test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Maven test
+        working-directory: springboot
+        run: |
+          set -o pipefail
+          mvn -B -ntp test | tee mvn.log
+          {
+            echo "### SpringBoot Tests (H2 PostgreSQL compatibility mode)"
+            echo ""
+            echo '```'
+            grep -E "Tests run:|BUILD" mvn.log | tail -n 8 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: springboot-surefire-reports
+          path: springboot/target/surefire-reports/
+
+  frontend-build:
+    name: Vue / Vite build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: vue/package-lock.json
+      - name: Install dependencies
+        working-directory: vue
+        run: npm ci
+      - name: Build
+        working-directory: vue
+        run: npm run build

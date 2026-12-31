@@ -17,4 +17,5 @@ langgraph-checkpoint-postgres==3.3.1
 psycopg[binary]==3.3.11
 mcp==1.26.0
 pypdf==6.21.4
+PyYAML==6.0.4
 cryptography==51.0.1

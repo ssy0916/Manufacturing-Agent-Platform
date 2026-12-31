@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 架构与扩展文档
+    url: https://github.com/ssy0916/Manufacturing-Agent-Platform/blob/main/docs/EXTENDING_AGENT.md
+    about: 先看看如何基于 Skill / MCP 扩展 Agent 以及设计决策，再提 Issue
+  - name: 贡献指南
+    url: https://github.com/ssy0916/Manufacturing-Agent-Platform/blob/main/CONTRIBUTING.md
+    about: 本地开发、测试与提交规范

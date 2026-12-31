@@ -51,6 +51,19 @@ class ChatRequest(BaseModel):
     mode: str = "auto"  # Harness 执行引擎：auto / langgraph / native（默认按任务特征自动路由）
     approvalRequired: bool = False  # 是否先经 LangGraph interrupt() 人工审批挂起
     resume: dict | None = None  # LangGraph 断点恢复载荷（含人工确认令牌）
+    skill: str | None = Field(default=None, max_length=64)  # 可选：启用某个 Skill（SKILL.md name），不传保持原有行为
+
+
+class SkillRunRequest(BaseModel):
+    """POST /agent/skills/{name}/run 的请求体。"""
+    question: str = Field(..., min_length=1, max_length=2000)  # 交给 Skill 处理的问题
+    sessionId: str | None = Field(default=None, max_length=64)  # 可选：关联会话（仅用于审计记录）
+
+
+class SkillMatchRequest(BaseModel):
+    """POST /agent/skills/match 的请求体（Skill Discovery：按问题匹配技能）。"""
+    question: str = Field(..., min_length=1, max_length=2000)
+    topK: int = Field(default=3, ge=1, le=10)
 
 
 class EnterpriseAnalysisRequest(BaseModel):

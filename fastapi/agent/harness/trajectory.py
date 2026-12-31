@@ -24,6 +24,7 @@ class TrajectoryRecorder:
     def __init__(self, trace_id: str):
         self.trace_id = trace_id
         self.nodes: list[dict] = []
+        self.tools_used: list[str] = []  # 本轮成功调用的工具（按首次出现去重，供 Skill 执行日志使用）
 
     def record_node(self, name: str, trace_id: str = "", engine: str = "", detail: dict | None = None) -> None:
         self.nodes.append({
@@ -36,6 +37,9 @@ class TrajectoryRecorder:
 
     def record_step(self, task_id: str, seq: int, step: dict, engine: str) -> None:
         """把单条 SSE 步骤写入 ai_execution_step（失败不影响主流程）。"""
+        tool_name = step.get("tool")
+        if tool_name and step.get("status") == "done" and tool_name not in self.tools_used:
+            self.tools_used.append(str(tool_name))
         try:
             with SessionLocal() as db:
                 db.execute(

@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     checkpoint_postgres_url: str | None = None  # PostgreSQL Checkpoint 连接串，postgres 模式必填
     harness_dispatcher_mode: str = "auto"  # auto: 按任务特征自动路由 / langgraph / native
     mcp_server_enabled: bool = False       # 阶段 2 本地 AI 侧 MCP Server 开关
+    skills_dir: str | None = None          # 自定义 Skill 根目录（逗号分隔，相对 fastapi/）；内置 skills/builtin 始终加载
 
     # RAG 知识检索（离线默认可用，remote 向量模型失败自动回退本地哈希向量）
     rag_enabled: bool = True

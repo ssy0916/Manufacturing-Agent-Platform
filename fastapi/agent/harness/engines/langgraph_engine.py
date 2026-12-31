@@ -29,6 +29,7 @@ class LangGraphEngine(AgentEngine):
                 trace_id=ctx.trace_id,
                 engine="langgraph",
                 require_approval=ctx.require_approval,
+                skill=ctx.skill,
             )
             config = {"configurable": {"thread_id": ctx.session_id}}
             if ctx.resume is not None:

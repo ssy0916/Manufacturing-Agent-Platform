@@ -76,6 +76,7 @@ def build_supervisor_graph(
     trace_id: str = "",
     engine: str = "langgraph",
     require_approval: bool = False,
+    skill: Any = None,
 ):
     """编译一轮请求的主管 StateGraph。
 
@@ -84,7 +85,8 @@ def build_supervisor_graph(
     - actor：服务端 JWT 身份（只用于审批令牌校验，不写入图状态）；
     - checkpointer：默认由调用方注入 SQLite Checkpointer，支持按 thread_id 断点恢复；
     - main_agent_factory：测试可注入假主管，避免依赖真实 LLM；
-    - context_engine / budget / trajectory：阶段 2 Harness 共享组件，可选注入。
+    - context_engine / budget / trajectory：阶段 2 Harness 共享组件，可选注入；
+    - skill：可选的 SkillSpec（Skill 工程化层），注入主管提示词并记录轨迹；缺省零回归。
     """
     factory = main_agent_factory or build_main_agent
     started = time.perf_counter()
@@ -94,7 +96,10 @@ def build_supervisor_graph(
         history = state.get("history") or []
         summary = context_engine.prepare(history) if context_engine is not None else ""
         if trajectory is not None:
-            trajectory.record_node("plan", trace_id, engine)
+            trajectory.record_node(
+                "plan", trace_id, engine,
+                {"skill": skill.name} if skill is not None else {},
+            )
         # 草稿类写操作先审批再执行，避免“先建草稿再挂起”的倒挂流程
         approval_request = None
         if require_approval and actor is not None:
@@ -118,8 +123,19 @@ def build_supervisor_graph(
     async def supervise(state: AgentState) -> dict:
         """主管节点：运行 Supervisor + 专家子图，把外层 dispatch/token 与专家内部事件合并入队。"""
         try:
-            main_agent = factory(events, question=state.get("question") or "")
-        except TypeError:  # 兼容测试中注入的单参数假主管工厂
+            if skill is not None:
+                try:
+                    main_agent = factory(events, question=state.get("question") or "", skill=skill)
+                except TypeError:  # 兼容未接收 skill 的旧工厂 / 测试替身
+                    main_agent = None
+            else:
+                main_agent = None
+            if main_agent is None:
+                try:
+                    main_agent = factory(events, question=state.get("question") or "")
+                except TypeError:  # 兼容测试中注入的单参数假主管工厂
+                    main_agent = factory(events)
+        except TypeError:  # 极端兼容：工厂签名不接受 events 关键字形式
             main_agent = factory(events)
         history = state.get("history") or [{"role": "user", "content": state.get("question", "")}]
         answer_parts: list[str] = []

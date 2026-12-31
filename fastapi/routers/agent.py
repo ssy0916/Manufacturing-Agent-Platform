@@ -46,8 +46,8 @@ put_nowait 不阻塞生产者；当前实现没有 Queue 容量上限，这是�
 - StreamingResponse 禁止缓存与 Nginx 缓冲，否则“流式”可能退化为结束后一次返回。
 
 ==================== 6. Context Engineering 与当前边界 ====================
-主管历史来自数据库消息，专家内部上下文由 agents.py 隔离。当前历史是全量读取，尚无
-Token 预算、历史摘要和检索式记忆；生产化还需要更完善的 Agent 路由/工具调用评测、
+主管历史来自数据库消息，进入 Harness 前由 ContextEngine 做历史预算与滚动摘要，专家内部
+上下文由 agents.py 隔离；启用 Skill 时把 SKILL.md 操作手册注入主管提示词。生产化仍需
 限流、结构化日志和跨进程事件方案。
 """
 
@@ -128,6 +128,7 @@ async def stream_chat(
     mode: str | None = None,
     require_approval: bool = False,
     resume: dict | None = None,
+    skill: str | None = None,
 ):
     """执行一轮 Harness 运行，并把标准化事件统一编码为 SSE。
 
@@ -135,7 +136,9 @@ async def stream_chat(
     - session_id：仅用于 assistant 消息、Checkpointer thread_id 与步骤落库，不由模型生成权限身份；
     - messages：当前会话的 user/assistant 历史，最后一条是本轮用户问题；
     - actor：JWT 对应的真实用户、会话与确认状态，通过 ContextVar 传入工具 guard；
-    - mode / require_approval / resume：阶段 2 新增的可选执行控制，缺省保持旧行为。
+    - mode / require_approval / resume：阶段 2 新增的可选执行控制，缺省保持旧行为；
+    - skill：可选 Skill 名称（SKILL.md 的 name），启用后注入 Skill 上下文并固定走 LangGraph 引擎；
+      不传时零回归。
 
     并发模型：HarnessRuntime.run 在后台 Task 中运行 LangGraphEngine 或 NativeLoopEngine，
     两条链路共享同一 events 队列；当前 async generator 是唯一消费者，负责编号、生成帧与持久化。
@@ -160,6 +163,7 @@ async def stream_chat(
     task = asyncio.create_task(runtime.run(
         session_id=session_id, question=question, history=history, actor=actor,
         events=events, mode=mode, require_approval=require_approval, resume=resume,
+        skill=skill,
     ))
     start = time.perf_counter()
     deadline = start + settings.agent_chat_timeout_seconds  # 整轮对话绝对截止时间
@@ -289,11 +293,14 @@ async def stream_chat(
             yield _sse_frame("error", {"msg": f"聊天记录保存失败: {e}"})
             return
 
-        yield _sse_frame("done", {
+        done_payload = {
             "duration": round(time.perf_counter() - start, 2),
             "agents": involved, "toolCalls": tool_calls,
             "engine": meta.get("engine"), "traceId": meta.get("trace_id"),
-        })
+        }
+        if meta.get("skill"):
+            done_payload["skill"] = meta["skill"]
+        yield _sse_frame("done", done_payload)
     finally:
         # 客户端 SSE 断开(GeneratorExit)或异常时，取消后台运行并等待其退出，避免残留任务/连接
         task.cancel()
@@ -366,6 +373,7 @@ def chat(request: Request, body: ChatRequest, login_user: LoginUserDep, db: DbDe
         stream_chat(
             body.sessionId, messages, actor,
             mode=body.mode, require_approval=body.approvalRequired, resume=body.resume,
+            skill=body.skill,
         ),  # 事件生成器
         media_type="text/event-stream",  # SSE标准媒体类型
         headers={  # 禁代理缓冲, 否则前端收不到实时步骤

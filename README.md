@@ -1,10 +1,51 @@
-# WMS 企微端 AI 自动化业务系统（多 Agent 协同 + 进销存 + 应收应付）
+# Manufacturing Agent Platform
 
-基于 **Vue 3 + FastAPI + SpringBoot + PostgreSQL/SQLite + LangChain/LangGraph + RAG/OCR** 的 AI 自动化业务系统，打通「企业微信客户询价捕获 → 大模型/RAG 识单提取物料·规格·数量 → 供应商自动询价与比价 → 销售订单/采购订单 → 入库与库存管理 → 应收应付/挂账对账 → CRM 客户档案」全链路，内置由「调度主管 + 4 位仓储专家 + 企业协同主管 + 采购/生产域专家」组成的多 Agent 体系，支持 SSE 流式对话、步骤级时间线、草稿人工确认弹窗闭环与按域切流双后端。仓库保持 `D:\wms` 不改名，按整合改造方案增量演进。
+> 可工程化的多 Agent 运行时（LangGraph + 轻量 Harness + MCP + Skill）
+> 以制造业智能仓储 / 采购 / 生产协同为落地场景，验证 Context Engineering、Skill/MCP 工具编排与人机确认闭环
+
+[![CI](https://github.com/ssy0916/Manufacturing-Agent-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ssy0916/Manufacturing-Agent-Platform/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.x-1C3C3C)
+![MCP](https://img.shields.io/badge/MCP-official%20Python%20SDK-6B4FBB)
+![Skills](https://img.shields.io/badge/Skills-SKILL.md-2E7D32)
+
+仓库目录仍为 `D:\wms`、Git 远端已更名为 `Manufacturing-Agent-Platform`。项目以 Agent 工程能力为第一主语，把仓储、采购、生产等业务系统作为**真实验证场景**：基于 **LangChain + LangGraph + MCP + Skill 层 + DeepSeek** 构建多 Agent 自动化平台，打通「企业微信客户询价捕获 → 大模型/RAG 识单提取物料·规格·数量 → 供应商自动询价与比价 → 销售订单/采购订单 → 入库与库存管理 → 应收应付/挂账对账 → CRM 客户档案」全链路，同时在工程上落地 Harness Runtime、双执行引擎路由、上下文预算与滚动摘要、MCP 双轨工具生态、SKILL.md 技能体系、人工审批中断恢复与统一观测评测。
 
 数据库使用 **SQLite 单文件库**（`fastapi/data/wms.db`）：无需安装数据库服务、无需配置账号/密码/IP/端口，首次启动自动建库建表并写入演示数据。
 
-## 功能概览
+## 核心能力（对齐 Agent 工程）
+
+- **轻量 Harness**：`HarnessRuntime` / `RuntimeDispatcher` / lifecycle / context / budget / trajectory，统一 Agent 生命周期、执行引擎调度、上下文预算、超时、Token/Step 限制与执行轨迹回放。
+- **Context Engineering**：多轮会话状态、历史预算与滚动摘要、域上下文注入、RAG Top-K 业务规则注入、Skill 操作手册（任务级上下文）注入；LangGraph Checkpointer 可插拔（SQLite / PostgreSQL）。
+- **MCP 工具体系**：官方 Python MCP SDK（本地 AI 侧 MCP Server + 双轨 Client）+ Spring AI MCP Server（Streamable HTTP，采购/生产/仓储业务能力）；`ToolRegistry` 统一注册、发现与调用本地 `@tool` 与远程 MCP 工具，权限矩阵与审计不因协议切换而退化。
+- **Skill 工程化体系**：`SKILL.md` 规范（YAML frontmatter + Markdown 操作手册）、自动发现、结构校验、目录指纹动态热加载、本地 `@tool` 与远程 MCP 工具关联、角色权限、作用域工具白名单、执行日志（`ai_skill_execution`）与效果评估；内置库存分析、采购规划、生产计划 3 个 Skill，详见 [4.4 Skill 工程化体系](#44-skill-工程化体系)。
+- **多 Agent 协同**：基于 LangGraph `StateGraph` 的 Supervisor + 专家 Agent 架构——调度主管 `main_agent`、库存/单据/预警/统计 4 位仓储专家、企业协同主管与采购/生产域专家，专家被包装为主管工具实现上下文隔离与任务协作。
+- **人机闭环与安全执行**：草稿意图触发 SSE `approval` 帧 → 前端确认弹窗 → 服务端一次性令牌 → LangGraph `interrupt()/resume` 恢复；`tool guard` + 权限矩阵 + 审计，高风险动作不注册为 AI 工具，AI 写操作最多创建 `status=0` 草稿。
+- **端到端场景验证**：企微询价捕获 → OCR/PDF 解析/RAG 结构化提取 → 自动询价比价 → 订单/应收应付，验证 Agent 在真实业务链路上的可用性。
+
+## Agent 工程技术栈
+
+- 编排：LangChain 1.x `create_agent` + LangGraph 1.x `StateGraph`
+- 运行时：自研轻量 Harness（runtime / dispatcher / lifecycle / context / budget / trajectory / engines）
+- 工具协议：官方 Python MCP SDK + Spring AI MCP Server（Streamable HTTP）
+- Skill：`SKILL.md`（YAML frontmatter + Markdown 手册）+ `SkillRegistry` + `SkillRunner`
+- 模型：OpenAI 兼容协议，默认 DeepSeek；可切换
+- 记忆与检索：LangGraph Checkpointer（SQLite / PostgreSQL）+ RAG（IDF 哈希 / 远程 Embeddings 自动回退）
+- 人机交互：SSE 流式时间线 + 草稿确认闭环 + 一次性确认令牌
+- 全栈交付：FastAPI（AI 运行时与本地业务）+ Spring Boot 3.5（业务真相源与业务 MCP Server）+ Vue 3 + SQLite / PostgreSQL 16 + Docker
+
+## 文档导航
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 系统架构、请求链路、Harness / 多 Agent / MCP / Skill / 人机闭环设计 |
+| [docs/EXTENDING_AGENT.md](docs/EXTENDING_AGENT.md) | 如何基于 Skill / MCP 扩展一个新 Agent（含最小示例与测试方法） |
+| [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | Harness 与纯 LangGraph 的边界、Skill vs Tool vs Agent、MCP 安全口径等设计决策 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、测试与提交规范、PR 流程 |
+| [ROADMAP.md](ROADMAP.md) | 已完成阶段与后续演进路线 |
+| [AGENTS.md](AGENTS.md) | 面向 Claude Code / Codex / OpenCode 等 AI Coding Agent 的仓库指令 |
+
+## 业务能力全景（验证场景）
 
 - **基础资料**：供应商、客户、商品分类、商品
 - **仓库建模**：仓库 → 库区 → 库位 三级结构
@@ -58,6 +99,7 @@ wms/
 │   │   ├── graphs/       # LangGraph StateGraph / 状态 / SQLite+PostgreSQL Checkpointer
 │   │   ├── harness/      # 轻量 Harness：runtime / dispatcher / lifecycle / context / budget / trajectory / engines
 │   │   ├── mcp/          # Tool Registry / 本地 AI 侧 MCP Server / 双轨 Client
+│   │   ├── skills/       # Skill 工程化：SKILL.md 加载器 / 注册表 / 执行器 / 评测 + builtin 三个技能
 │   │   ├── domain/       # 阶段 4 采购/生产远程工具目录与 Enterprise Supervisor
 │   │   ├── rag/          # 知识库 / IDF 哈希+远程 Embeddings / 独立库向量检索
 │   │   └── ocr.py        # 可插拔视觉模型 / Tesseract 图片识别
@@ -72,12 +114,16 @@ wms/
 │   └── src/main/
 │       ├── java/com/wms/ # common / security / system / audit / document / warehouse / procurement / production / mcp / trade
 │       └── resources/db/migration/V1__init_schemas.sql + V2__mro_trade.sql  # Flyway 五 schema 基线 + 自动化业务域
+├── docs/                 # 架构说明 / Skill·MCP 扩展教程 / 设计决策
 ├── shared/               # 跨端契约：SSE 事件协议 / 错误码 / 防腐层与 MCP 契约
-└── vue/                  # 前端
-    └── src/
-        ├── api/          # 接口封装（wms 业务 + agent 助手 + 采购/生产协同 + automation）
-        ├── views/        # 页面（wms / agent 含草稿确认弹窗 / procurement / production / dashboard / automation）
-        └── utils/        # request 封装 / auth 令牌存取
+├── vue/                  # 前端
+│   └── src/
+│       ├── api/          # 接口封装（wms 业务 + agent 助手 + 采购/生产协同 + automation）
+│       ├── views/        # 页面（wms / agent 含草稿确认弹窗 / procurement / production / dashboard / automation）
+│       └── utils/        # request 封装 / auth 令牌存取
+├── AGENTS.md             # AI Coding Agent 仓库指令
+├── CONTRIBUTING.md       # 贡献指南
+└── ROADMAP.md            # 演进路线与版本记录
 ```
 
 ## 快速开始
@@ -202,6 +248,48 @@ Vite 代理：`/wms/*` 与 `/agent/*` → `http://localhost:8000`；`/springboot
 
 前端「AI 自动化」工作台（`vue/src/views/automation/index.vue`）集成上述链路；SpringBoot 侧 Flyway `V2__mro_trade.sql` + `/trade/**` 提供 PostgreSQL 业务真相源的同域能力。
 
+### 4.4 Skill 工程化体系
+
+Skill 层位于 `fastapi/agent/skills/`，把「一类业务任务的操作手册 + 工具白名单 + 权限 + 执行预算」沉淀为可发现、可热加载、可评估的 `SKILL.md`，与 `ToolRegistry`（本地 `@tool` + 远程 MCP 工具）绑定，复用同一套 Harness 权限矩阵与审计。
+
+**内置 Skill（`fastapi/agent/skills/builtin/`）**
+
+| Skill | 业务用途 | 关联工具（本地 / 远程 MCP） |
+| --- | --- | --- |
+| `inventory-analysis` | 库存分析与异常诊断：低库存、缺货、积压与结构分析 | `search_goods`、`query_inventory`、`query_inventory_log`、`query_low_stock`、`stats_inventory_structure`、`query_warehouse_structure` |
+| `procurement-planning` | 采购询价与补货规划：净需求测算、在途核对、供应商推荐 | 本地：`search_goods`、`query_low_stock`、`generate_replenishment_advice`；MCP：`query_procurement_suggestions`、`query_purchase_orders` |
+| `production-planning` | 生产计划与物料需求分析：工单、产能负荷、缺料风险 | 本地：`search_goods`、`query_inventory`、`query_low_stock`；MCP：`query_production_orders`、`query_capacity_advice` |
+
+**SKILL.md 规范**（YAML frontmatter + Markdown 操作手册，最小示例见 [docs/EXTENDING_AGENT.md](docs/EXTENDING_AGENT.md)）：
+
+```markdown
+---
+name: inventory-analysis          # 目录名必须一致；小写字母/数字/连字符
+title: 库存分析与异常诊断
+description: 识别低库存/缺货风险并输出诊断建议（只读）
+version: 1.0.0
+keywords: [库存分析, 库存不足, 低库存]   # Skill Discovery 关键词匹配
+tools: [query_low_stock, query_inventory] # 本地 @tool 或远程 MCP 工具名
+allowed_roles: [admin, user]
+max_steps: 8
+tags: [inventory, analysis]
+---
+# 库存分析与异常诊断
+## 适用场景 / 输入槽位 / 执行步骤 / 输出要求 / 边界与约束 ...
+```
+
+**加载与执行链路**
+
+1. **自动发现**：启动后首次访问即扫描内置目录 `agent/skills/builtin/` 与 `SKILLS_DIR` 配置的自定义目录（逗号分隔，相对 `fastapi/`）；
+2. **结构校验 + 工具校验**：frontmatter 必填字段、目录名一致性、`allowed_roles`、`max_steps` 校验；声明的每个工具必须在 `ToolRegistry` 已注册且登记于 `TOOL_CAPABILITIES`，否则该技能不加载并在错误列表中返回；
+3. **动态加载**：`get / list / match` 前按目录指纹（路径 + mtime + size）判断是否热更新，整表替换；`POST /agent/skills/reload`（管理员）可强制重扫；
+4. **技能匹配**：`match()` 基于关键词确定性评分（不调用 LLM，可复现评测），按角色过滤；
+5. **权限与作用域**：角色需在 `allowed_roles` 内；`SkillRunner` 只把 `tools` 声明的工具绑定给模型，模型伪造其他工具调用会直接被拒绝；每次工具调用仍经 `ToolRegistry.invoke → authorize_tool` 写入 `ai_tool_audit`；
+6. **预算与日志**：`BudgetGuard(max_steps=skill.max_steps)` 限步数；每次执行（独立 `/run` 或 `/agent/chat` 指定 `skill`）写入 `ai_skill_execution`（状态 done/error/denied、工具使用、步数、耗时、traceId）；
+7. **效果评估**：`GET /agent/skills/eval/summary` 与 `/{name}/stats` 聚合成功率、平均耗时、平均步数与工具使用分布。
+
+**与 `/agent/chat` 的可选集成（默认关闭，零回归）**：`POST /agent/chat` 新增可选字段 `skill`（SKILL.md 的 `name`）。传入时固定路由到 `LangGraphEngine`（Skill = 业务 SOP，避免被探索关键词误路由到 NativeLoop），并将 SKILL.md 操作手册与关联工具注入主管提示词（Context Engineering 的任务级上下文）、在 `done` 帧返回 `skill`、执行结果写入 `ai_skill_execution`；不传时行为与旧版完全一致。独立技能执行入口 `POST /agent/skills/{name}/run` 提供严格工具白名单，适合做可评测的 Skill 效果验证。
+
 ## 多 Agent 架构说明
 
 ```
@@ -224,7 +312,7 @@ main_agent（调度主管，每轮请求动态构建）
 - 聊天记录（含步骤时间线 JSON）落库 `chat_session` / `chat_message` 两张表，支持多轮记忆与历史回放。
 - Agent 团队的接口定义在 `routers/agent.py`（前缀 `/agent`），需 `Authorization: Bearer <JWT>`。
 
-### 平台演进状态（已落地阶段 0~4 + 草稿确认弹窗闭环）
+### 平台演进状态（已落地阶段 0~4 + Skill 工程化层 + 草稿确认弹窗闭环）
 
 - **阶段 0 边界整理**：`core/backend_adapter.py`（按域切流防腐层）、`shared/` 事件与接口契约；现有 16 个路由与 SQLite 事务行为不变。
 - **阶段 1 LangGraph 化**：主管改造为 `StateGraph`（`plan / supervise / approval_gate / finalize` + 条件边 + `AsyncSqliteSaver` SQLite Checkpointer，独立库 `data/ai_checkpoint.db`）；`interrupt()`/`resume` 与 `ai_confirm.py` 人工确认令牌打通；专家仍复用 `create_agent` 子图与 16 个 `@tool`，`asyncio.Queue → SSE` 帧格式不变。
@@ -240,6 +328,7 @@ main_agent（调度主管，每轮请求动态构建）
 - **按域切流后端适配（已落地）**：`core/domain_routing.py` + `core/remote_contract.py` + `core/routing_dispatcher.py` + `core/backend_adapter.py`，详见上方「按域切流配置」；默认 `BACKEND_MODE=local` 零回归。
 - **企微端 AI 自动化业务域（已落地）**：`core/wecom.py`（官方回调验签与 AES 加解密、access_token、素材下载、供应商询价推送）、`agent/document_parser.py`（PDF/图片/文字 + 大模型/规则结构化提取）、`core/automation.py` 与 `routers/wecom.py|inquiry.py|trade.py`、`models/automation.py`（Alembic `0002`）、SpringBoot `V2__mro_trade.sql` + `TradeController`、Vue「AI 自动化」工作台；详见「4.3 企微端 AI 自动化业务」。
 - **真实 PostgreSQL 并发压测**：`scripts/pg_concurrency_benchmark.py` 已提供（库存竞态、幂等、吞吐、psycopg 直连核对）；本机无 Docker/psql 时无法实跑真 PG，SpringBoot 侧以 H2 PostgreSQL 兼容模式完成自动化验证。
+- **Skill 工程化层（已落地）**：`agent/skills/`（`models / loader / registry / runner / evaluation` + `builtin/*/SKILL.md`）；`SKILL.md` 自动发现、结构校验、目录指纹热加载、本地工具与远程 MCP 工具绑定、角色权限、作用域工具白名单、`ai_skill_execution` 执行日志与效果评估；`/agent/skills/*` 接口与 `/agent/chat` 可选 `skill` 参数；`ai_platform_db.py` 增量建表不改 Alembic 基线。
 - **当前双轨过渡**：`POST /agent/chat` 主链路仍默认走本地 16 个 `@tool` 直调，采购/生产跨域工具经防腐层调用 SpringBoot。
 
 ### 主要接口（/agent 前缀）
@@ -248,7 +337,7 @@ main_agent（调度主管，每轮请求动态构建）
 | --- | --- | --- |
 | GET | `/agent/` | 服务探活 |
 | GET | `/agent/agents` | Agent 团队清单 |
-| POST | `/agent/chat` | SSE 流式聊天（body: `{sessionId, message, confirmations?, mode?, approvalRequired?, resume?}`；事件帧 `step / token / approval / done / error`） |
+| POST | `/agent/chat` | SSE 流式聊天（body: `{sessionId, message, confirmations?, mode?, approvalRequired?, resume?, skill?}`；事件帧 `step / token / approval / done / error`；`skill` 可选，传 SKILL.md 的 `name` 即启用 Skill 上下文并固定走 LangGraph） |
 | POST | `/agent/enterprise/analyze` | Enterprise Supervisor 跨域协同分析（库存 → 采购 → 生产影响） |
 | GET | `/agent/sessions` | 当前用户会话列表 |
 | GET | `/agent/messages?sessionId=` | 会话内全部消息（含步骤时间线） |
@@ -259,6 +348,14 @@ main_agent（调度主管，每轮请求动态构建）
 | POST | `/agent/rag/reindex` | 管理员重建/同步知识库向量 |
 | GET | `/agent/rag/search?q=&topK=` | 业务规则 Top-K 语义检索 |
 | POST | `/agent/document/recognize` | 识别单据图片或 OCR 文本，返回物料候选与一次性确认令牌 |
+| GET | `/agent/skills` | 登录用户查看 Skill 清单（元信息、工具绑定、当前角色是否可用、加载错误） |
+| GET | `/agent/skills/{name}` | Skill 详情（含 SKILL.md 操作手册与 local/mcp 工具绑定） |
+| POST | `/agent/skills/match` | Skill Discovery：按问题关键词匹配 Top-K 技能 |
+| POST | `/agent/skills/reload` | 管理员强制重新扫描 SKILL.md（动态热加载） |
+| POST | `/agent/skills/{name}/run` | 按 Skill 约束执行（角色权限 + 工具白名单 + 权限矩阵 + 预算），写执行日志 |
+| GET | `/agent/skills/eval/summary` | 管理员查看 Skill 执行效果评估（成功率/耗时/步数/工具使用，可按 skill 过滤） |
+| GET | `/agent/skills/executions` | 管理员查看最近 Skill 执行日志 |
+| GET | `/agent/skills/{name}/stats` | 管理员查看单个 Skill 的评估统计 |
 
 ## 可靠性设计
 
@@ -282,7 +379,7 @@ main_agent（调度主管，每轮请求动态构建）
 ```bash
 cd fastapi
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
-PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 93 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、按域切流与契约适配、PG 压测脚本、RAG/OCR、企微回调与 AI 自动化业务链路、防腐层、迁移核对与监控审计）
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 104 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、按域切流与契约适配、PG 压测脚本、RAG/OCR、企微回调与 AI 自动化业务链路、防腐层、迁移核对与监控审计、Skill 工程化测试）
 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=35
 ruff check fastapi
 ```
@@ -352,6 +449,17 @@ python -c "import sqlite3; src=sqlite3.connect('fastapi/data/wms.db'); dst=sqlit
 - 如果 `.env` 曾经进入过 Git 历史或被分享过，请**立即轮换 API 密钥**（改 `.gitignore` 无法清除历史）。
 - 初始账号密码为演示值，生产部署前务必改密或停用种子账号；`TOKEN_SECRET` 变更后所有旧令牌立即失效。
 - 登出由前端清除令牌；服务端 JWT 到期自动失效，账号停用会令未过期令牌立即失效。
+
+## 贡献与开源运营
+
+- **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md)（开发环境、分支与提交规范、测试要求、PR 检查清单）。
+- **Issue / PR 模板**：`.github/ISSUE_TEMPLATE/` 提供缺陷与需求模板，`.github/PULL_REQUEST_TEMPLATE.md` 提供变更说明与自测清单。
+- **CI（GitHub Actions）**：Python 侧 Ruff + pytest（覆盖率门槛 35%，结果写入 Job Summary）+ SpringBoot 侧 `mvn test`（H2 PostgreSQL 兼容模式）+ Vue 侧 `npm run build`；状态见仓库顶部 CI 徽章。
+- **扩展教程**：[docs/EXTENDING_AGENT.md](docs/EXTENDING_AGENT.md) 说明如何新增一个 Skill / MCP 工具 / 专家 Agent；[docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) 记录 Harness、Context Engineering、MCP 安全与 Skill 边界的设计取舍。
+- **路线图**：[ROADMAP.md](ROADMAP.md) 记录已完成阶段（0~4 + Skill 工程化）与后续计划。
+- **AI Coding Agent 协作**：根目录 [AGENTS.md](AGENTS.md) 约束 Claude Code / Codex / OpenCode 等工具按仓库约定读取上下文、运行测试与修改代码。
+
+> 诚实口径：真实 PostgreSQL 并发压测脚本 `scripts/pg_concurrency_benchmark.py` 已提供，但开发机未实际运行真实 PG 压测，README 不将其包装为已验证的生产级压测结果；SpringBoot 侧以 H2 PostgreSQL 兼容模式完成自动化验证。
 
 ## 已知待办
 

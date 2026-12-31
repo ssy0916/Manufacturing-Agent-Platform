@@ -66,9 +66,30 @@ AI_PLATFORM_DDL = (
         created_at DATETIME NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS ai_skill_execution (
+        execution_id TEXT PRIMARY KEY,
+        skill_name TEXT NOT NULL,
+        skill_version TEXT,
+        user_id INTEGER,
+        username TEXT,
+        session_id TEXT,
+        question TEXT,
+        status TEXT NOT NULL,
+        tools_used TEXT,
+        steps_count INTEGER NOT NULL DEFAULT 0,
+        budget_used INTEGER NOT NULL DEFAULT 0,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        answer_summary TEXT,
+        error TEXT,
+        trace_id TEXT,
+        created_at DATETIME NOT NULL
+    )
+    """,
     "CREATE INDEX IF NOT EXISTS idx_ai_task_session ON ai_task(session_id, created_at)",
     "CREATE INDEX IF NOT EXISTS idx_ai_step_task ON ai_execution_step(task_id, seq)",
     "CREATE INDEX IF NOT EXISTS idx_ai_trajectory_session ON ai_trajectory(session_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_ai_skill_exec_skill ON ai_skill_execution(skill_name, created_at)",
 )
 
 

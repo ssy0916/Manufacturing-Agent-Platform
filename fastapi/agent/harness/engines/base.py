@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from agent.context import AgentActor
 from agent.harness.budget import BudgetGuard
@@ -12,6 +13,9 @@ from agent.harness.context import ContextEngine
 from agent.harness.trajectory import TrajectoryRecorder
 from agent.mcp.client import McpClient
 from agent.mcp.registry import ToolRegistry
+
+if TYPE_CHECKING:  # 仅类型注解使用，避免与 agent.skills -> agent.harness 产生循环导入
+    from agent.skills.models import SkillSpec
 
 
 @dataclass
@@ -33,6 +37,7 @@ class EngineContext:
     mode: str | None = None
     require_approval: bool = False
     resume: dict | None = None
+    skill: "SkillSpec | None" = None  # 可选：本轮启用的 Skill（不传时行为与旧版完全一致）
 
 
 class AgentEngine(ABC):

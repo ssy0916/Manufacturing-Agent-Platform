@@ -71,8 +71,8 @@ DOMAIN_TOOLS = (
 )
 
 
-async def _handler_factory(name: str):
-    """把 ToolRegistry.invoke 的 (**kwargs) 适配为防腐层 REST 调用。"""
+def _handler_factory(name: str):
+    """把 ToolRegistry.invoke 的 (**kwargs) 适配为防腐层 REST 调用（同步返回协程 handler）。"""
 
     async def _handler(**kwargs: Any) -> str:
         mapping = {

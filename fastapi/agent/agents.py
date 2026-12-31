@@ -49,7 +49,8 @@ Queue 只承担进程内、单轮请求的事件传递，不是 Celery/Redis 那
 ==================== 6. 面试时应主动说明的取舍 ====================
 多 Agent 的收益是职责隔离、工具隔离和便于扩展，代价是更多模型调用、延迟与成本。
 因此主管可以直接回答寒暄和简单常识；对于工具很少的简单系统，单 Agent 可能更经济。
-本实现证明的是应用层 Agent 编排与运行控制，不等同于 MCP、Skill 或完整 Coding Harness。
+本实现展示应用层多 Agent 编排、运行控制与 Skill 上下文注入；MCP 工具生态与 Skill 工程化
+分别在 agent/mcp 与 agent/skills 落地，范围不等同于完整 Coding Harness。
 """
 # 标准库: 异步队列(事件冒泡通道) / 高精度计时(计算每步耗时) / 调用计数器(生成每次专家调用的唯一标识)
 import asyncio
@@ -219,7 +220,7 @@ def make_subagent_tools(events: asyncio.Queue) -> list:
 
 # ---------- 第四部分: 调度主管 ----------
 
-def _build_main_prompt(knowledge: str = "") -> str:
+def _build_main_prompt(knowledge: str = "", skill=None) -> str:
     """动态生成主管 system_prompt，把“专家注册信息”转成模型可理解的分派依据。
 
     AGENTS 是职责描述的单一来源；这里只排除主管自身，将其他专家逐行拼入 Prompt。
@@ -231,13 +232,26 @@ def _build_main_prompt(knowledge: str = "") -> str:
     - 上下文传递：分派 query 必须带全商品、仓库、数量、时间等必要槽位，因为专家无历史；
     - 汇总：可以跨专家依次协作，但不能编造工具未返回的数据，草稿必须提醒人工审核。
 
-    这些属于软约束，真正权限由工具 guard 强制；Prompt 不能替代参数校验和授权。
+    传入 skill（SkillSpec）时追加「当前启用的 Skill」区块：注入 SKILL.md 操作手册与
+    允许工具清单，属于上下文工程中的任务级上下文；工具级硬约束仍由权限矩阵与
+    SkillRunner 保证，Prompt 不能替代参数校验和授权。
     """
     active_names = {name for name, _ in SUB_AGENTS}  # 提示词只枚举主管实际可调用的工具名，避免模型尝试不存在的专家
     experts = "\n".join(  # 每行一个专家: 标识(中文名): 职责描述 — 文案取自 registry 保证三处一致
         f"- {a['name']}({a['label']}): {a['desc']}" for a in AGENTS if a["name"] in active_names
     )
     rag_block = f"\n\n业务规则参考（RAG 检索增强，仅用于口径说明，不得覆盖工具返回的真实数据）：\n{knowledge}" if knowledge else ""
+    skill_block = ""
+    if skill is not None:
+        tools_text = "、".join(skill.tools)
+        skill_block = (
+            f"\n\n当前启用的 Skill：{skill.title}（{skill.name}@{skill.version}）\n"
+            f"{skill.description}\n\n"
+            f"### 技能操作手册（优先遵循）\n{skill.instructions}\n\n"
+            f"本 Skill 关联工具：{tools_text}\n"
+            "执行本任务时按操作手册分派专家，且只使用与上述关联工具对应的专家能力；"
+            "涉及单据写入时仍只允许创建草稿并必须提醒人工审核。"
+        )
     return f"""你是 WMS 仓储管理系统的调度主管(main_agent)，负责理解用户意图、分派专家任务、汇总专家结果。
 
 可调度的专家（工具名即专家标识）：
@@ -248,14 +262,15 @@ def _build_main_prompt(knowledge: str = "") -> str:
 2. 分派时把完整的任务描述（含用户给出的商品、仓库、数量、时间等关键信息）作为 query 传给专家。
 3. 复杂问题可依次分派多位专家协同处理，再综合各方结果。
 4. 收到专家结果后，整合成结构清晰的中文 Markdown 回答（善用表格、列表），绝不编造专家未提供的数据。
-5. 专家创建的单据草稿，回答中必须明确单号，并提醒用户到对应管理页面进行人工审核。{rag_block}"""
+5. 专家创建的单据草稿，回答中必须明确单号，并提醒用户到对应管理页面进行人工审核。{rag_block}{skill_block}"""
 
 
-def build_main_agent(events: asyncio.Queue, question: str | None = None):
+def build_main_agent(events: asyncio.Queue, question: str | None = None, skill=None):
     """为一轮 SSE 请求创建主管 Agent，并把本轮事件队列绑定到所有专家包装工具。
 
     传入 question 时经 RAG 检索业务规则片段注入主管提示词；检索失败静默降级为空，
-    保证主链路零回归。专家图可以复用，因为它们每次收到独立 messages；主管工具闭包捕获 events，
+    保证主链路零回归。传入 skill 时额外注入 SKILL.md 操作手册（Skill 上下文工程）。
+    专家图可以复用，因为它们每次收到独立 messages；主管工具闭包捕获 events，
     必须按请求构建，否则复用同一个主管会导致不同请求向同一个 Queue 发送步骤。
     """
     knowledge = ""
@@ -268,5 +283,5 @@ def build_main_agent(events: asyncio.Queue, question: str | None = None):
     return create_agent(
         model=get_llm(),  # 与专家共用同一 LLM 单例
         tools=make_subagent_tools(events),  # 4 个专家包装工具(内部把事件冒泡到本轮队列)
-        system_prompt=_build_main_prompt(knowledge),  # 枚举式职责边界 + RAG 规则参考
+        system_prompt=_build_main_prompt(knowledge, skill=skill),  # 枚举式职责边界 + RAG 规则 + Skill 手册
     )

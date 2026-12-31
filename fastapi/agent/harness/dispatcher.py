@@ -30,13 +30,23 @@ _EXPLORE_KEYWORDS = (
 )
 
 
-def classify_task(question: str, *, mode: str | None = None, global_mode: str | None = None) -> str:
-    """返回执行引擎标识：显式 mode > 全局配置 > 任务特征自动路由。"""
+def classify_task(
+    question: str,
+    *,
+    mode: str | None = None,
+    global_mode: str | None = None,
+    skill: str | bool | None = None,
+) -> str:
+    """返回执行引擎标识：显式 mode > 全局配置 > Skill 固定 SOP > 任务特征自动路由。"""
     if mode and mode != "auto":
         return mode if mode in (LANGGRAPH, NATIVE) else LANGGRAPH
     configured = global_mode if global_mode is not None else settings.harness_dispatcher_mode
     if configured and configured != "auto":
         return configured if configured in (LANGGRAPH, NATIVE) else LANGGRAPH
+    if skill:
+        # 启用 Skill = 明确的业务 SOP，固定走有状态链路（Checkpointer + 审批 + 轨迹）；
+        # 避免被「有哪些 / 分析」等探索关键词误路由到 NativeLoop，绕过 Skill 约束。
+        return LANGGRAPH
     text = str(question or "")
     if any(kw in text for kw in _SOP_KEYWORDS):
         return LANGGRAPH
@@ -51,6 +61,7 @@ class RuntimeDispatcher:
     def __init__(self, engines: dict[str, object]):
         self.engines = engines
 
-    def select(self, question: str, *, mode: str | None = None, global_mode: str | None = None):
-        name = classify_task(question, mode=mode, global_mode=global_mode)
+    def select(self, question: str, *, mode: str | None = None, global_mode: str | None = None,
+               skill: str | bool | None = None):
+        name = classify_task(question, mode=mode, global_mode=global_mode, skill=skill)
         return name, self.engines[name]
