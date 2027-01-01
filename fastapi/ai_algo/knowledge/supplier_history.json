@@ -1,0 +1,17 @@
+{
+  "source": "demo-seeded-history",
+  "disclaimer": "演示用供应商历史质量/履约数据（按合理业务分布构造），非真实交易统计；生产环境应替换为采购收货验收与订单交付记录聚合结果。",
+  "asOf": "2026-12-31",
+  "suppliers": [
+    {"supplierId": 1, "supplierName": "华东钢铁贸易有限公司", "batchesTotal": 120, "batchesPassed": 118, "ordersTotal": 80, "onTimeOrders": 76, "avgDelayDays": 0.8},
+    {"supplierId": 2, "supplierName": "广州塑胶原料有限公司", "batchesTotal": 90, "batchesPassed": 86, "ordersTotal": 60, "onTimeOrders": 56, "avgDelayDays": 1.1},
+    {"supplierId": 3, "supplierName": "深圳市华芯电子元器件有限公司", "batchesTotal": 70, "batchesPassed": 67, "ordersTotal": 50, "onTimeOrders": 44, "avgDelayDays": 2.0},
+    {"supplierId": 4, "supplierName": "京诚五金机电批发部", "batchesTotal": 40, "batchesPassed": 35, "ordersTotal": 45, "onTimeOrders": 38, "avgDelayDays": 2.2},
+    {"supplierId": 5, "supplierName": "苏州锦华纺织面料厂", "batchesTotal": 85, "batchesPassed": 81, "ordersTotal": 55, "onTimeOrders": 51, "avgDelayDays": 1.0},
+    {"supplierId": 6, "supplierName": "杭州安稳包装材料有限公司", "batchesTotal": 140, "batchesPassed": 136, "ordersTotal": 100, "onTimeOrders": 96, "avgDelayDays": 0.6},
+    {"supplierId": 7, "supplierName": "东莞市精工机械配件厂", "batchesTotal": 60, "batchesPassed": 57, "ordersTotal": 70, "onTimeOrders": 64, "avgDelayDays": 1.5},
+    {"supplierId": 8, "supplierName": "蜀汉化工原料贸易有限公司", "batchesTotal": 50, "batchesPassed": 44, "ordersTotal": 40, "onTimeOrders": 33, "avgDelayDays": 2.8},
+    {"supplierId": 9, "supplierName": "江城汽车零部件供应商", "batchesTotal": 75, "batchesPassed": 69, "ordersTotal": 65, "onTimeOrders": 58, "avgDelayDays": 1.8},
+    {"supplierId": 10, "supplierName": "甬城日用百货批发部", "batchesTotal": 30, "batchesPassed": 25, "ordersTotal": 35, "onTimeOrders": 28, "avgDelayDays": 3.2}
+  ]
+}

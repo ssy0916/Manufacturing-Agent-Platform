@@ -1,0 +1,6 @@
+﻿strategy,profile,changedRate,avgPricePremiumPct,avgSelectedLeadDays,avgLeadDaysDeltaVsLowest,avgSelectedQualityPassRate,avgSelectedOnTimeRate
+lowest_price,,0.0,0.0,5.681,0.0,0.911,0.878
+multi_feature,balanced,0.5139,8.389,3.708,-1.972,0.925,0.889
+multi_feature,cost_first,0.3472,3.351,4.292,-1.389,0.921,0.887
+multi_feature,delivery_first,0.5972,10.723,3.556,-2.125,0.931,0.896
+multi_feature,quality_first,0.5972,10.03,3.625,-2.056,0.933,0.899

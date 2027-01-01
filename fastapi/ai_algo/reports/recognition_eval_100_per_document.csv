@@ -1,0 +1,301 @@
+﻿scheme,schemeLabel,id,difficulty,sourceType,format,latencyMs,extractor,fallback,goldCount,predCount,itemExact,documentExact
+rules,OCR + 规则提取,INQ-001,standard,text,plain,5.775,rules,False,5,5,1,0
+rules,OCR + 规则提取,INQ-002,standard,text,plain,0.532,rules,False,5,5,1,0
+rules,OCR + 规则提取,INQ-003,standard,text,plain,0.47,rules,False,5,5,2,0
+rules,OCR + 规则提取,INQ-004,standard,text,table_pipe,0.337,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-005,standard,text,table_pipe,0.338,rules,False,4,0,0,0
+rules,OCR + 规则提取,INQ-006,standard,text,plain,0.381,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-007,standard,text,x_qty,0.399,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-008,standard,text,table_tab,0.41,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-009,standard,text,plain,0.311,rules,False,1,1,1,1
+rules,OCR + 规则提取,INQ-010,standard,text,plain,0.381,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-011,standard,text,plain,0.368,rules,False,2,2,2,1
+rules,OCR + 规则提取,INQ-012,standard,text,plain,0.468,rules,False,5,5,1,0
+rules,OCR + 规则提取,INQ-013,standard,text,plain,0.384,rules,False,3,3,1,0
+rules,OCR + 规则提取,INQ-014,standard,text,table_tab,0.455,rules,False,4,3,0,0
+rules,OCR + 规则提取,INQ-015,standard,pdf,plain,0.321,rules,False,2,2,2,1
+rules,OCR + 规则提取,INQ-016,standard,pdf,table_tab,0.41,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-017,standard,pdf,plain,0.432,rules,False,4,4,1,0
+rules,OCR + 规则提取,INQ-018,standard,image,plain,0.388,rules,False,3,3,1,0
+rules,OCR + 规则提取,INQ-019,standard,image,table_tab,0.264,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-020,standard,image,table_pipe,0.235,rules,False,5,0,0,0
+rules,OCR + 规则提取,INQ-021,standard,text,table_tab,0.472,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-022,standard,text,plain,0.5,rules,False,5,5,1,0
+rules,OCR + 规则提取,INQ-023,standard,text,plain,0.524,rules,False,5,5,1,0
+rules,OCR + 规则提取,INQ-024,standard,text,numbered,0.429,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-025,standard,text,pipe_line,0.323,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-026,standard,text,table_pipe,0.339,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-027,standard,text,numbered,0.454,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-028,standard,text,table_tab,0.513,rules,False,5,5,0,0
+rules,OCR + 规则提取,INQ-029,standard,text,table_tab,0.622,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-030,standard,text,plain,0.555,rules,False,3,3,1,0
+rules,OCR + 规则提取,INQ-031,standard,text,plain,0.427,rules,False,4,4,2,0
+rules,OCR + 规则提取,INQ-032,standard,text,plain,0.464,rules,False,4,4,1,0
+rules,OCR + 规则提取,INQ-033,standard,text,table_pipe,0.454,rules,False,5,0,0,0
+rules,OCR + 规则提取,INQ-034,standard,text,table_tab,0.376,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-035,standard,pdf,plain,0.355,rules,False,1,1,0,0
+rules,OCR + 规则提取,INQ-036,standard,pdf,plain,0.388,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-037,standard,pdf,numbered,0.364,rules,False,2,2,1,0
+rules,OCR + 规则提取,INQ-038,standard,image,plain,0.414,rules,False,3,3,1,0
+rules,OCR + 规则提取,INQ-039,standard,image,plain,0.387,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-040,standard,image,table_pipe,0.317,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-041,standard,text,plain,0.375,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-042,standard,text,table_pipe,0.324,rules,False,4,0,0,0
+rules,OCR + 规则提取,INQ-043,standard,text,x_qty,0.381,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-044,standard,text,table_pipe,0.358,rules,False,5,0,0,0
+rules,OCR + 规则提取,INQ-045,standard,text,plain,0.354,rules,False,1,1,0,0
+rules,OCR + 规则提取,INQ-046,standard,text,table_tab,0.415,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-047,standard,text,table_tab,0.388,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-048,standard,text,plain,0.36,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-049,standard,text,plain,0.351,rules,False,2,2,1,0
+rules,OCR + 规则提取,INQ-050,standard,text,table_tab,0.338,rules,False,1,1,0,0
+rules,OCR + 规则提取,INQ-051,standard,text,plain,0.473,rules,False,5,5,1,0
+rules,OCR + 规则提取,INQ-052,standard,text,plain,0.364,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-053,standard,text,plain,0.324,rules,False,1,1,1,1
+rules,OCR + 规则提取,INQ-054,standard,text,table_pipe,0.358,rules,False,5,0,0,0
+rules,OCR + 规则提取,INQ-055,standard,pdf,plain,0.363,rules,False,1,1,0,0
+rules,OCR + 规则提取,INQ-056,standard,pdf,plain,0.358,rules,False,2,2,1,0
+rules,OCR + 规则提取,INQ-057,standard,pdf,table_tab,0.431,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-058,standard,image,plain,0.403,rules,False,2,2,1,0
+rules,OCR + 规则提取,INQ-059,standard,image,plain,0.503,rules,False,5,5,2,0
+rules,OCR + 规则提取,INQ-060,standard,image,table_pipe,0.309,rules,False,1,0,0,0
+rules,OCR + 规则提取,INQ-061,ocr_noise,text,table_tab,0.485,rules,False,4,1,0,0
+rules,OCR + 规则提取,INQ-062,ocr_noise,text,plain,0.223,rules,False,2,1,0,0
+rules,OCR + 规则提取,INQ-063,ocr_noise,text,table_pipe,0.203,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-064,ocr_noise,text,plain,0.194,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-065,ocr_noise,text,table_pipe,1.166,rules,False,4,0,0,0
+rules,OCR + 规则提取,INQ-066,ocr_noise,text,table_tab,0.462,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-067,ocr_noise,text,numbered,0.453,rules,False,3,1,0,0
+rules,OCR + 规则提取,INQ-068,ocr_noise,text,plain,0.399,rules,False,4,1,1,0
+rules,OCR + 规则提取,INQ-069,ocr_noise,text,numbered,0.394,rules,False,4,1,0,0
+rules,OCR + 规则提取,INQ-070,ocr_noise,text,table_pipe,0.336,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-071,ocr_noise,text,plain,0.427,rules,False,4,1,0,0
+rules,OCR + 规则提取,INQ-072,ocr_noise,text,plain,0.34,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-073,ocr_noise,text,table_pipe,0.438,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-074,ocr_noise,text,numbered,0.386,rules,False,4,0,0,0
+rules,OCR + 规则提取,INQ-075,ocr_noise,pdf,numbered,0.374,rules,False,2,1,0,0
+rules,OCR + 规则提取,INQ-076,ocr_noise,pdf,table_tab,0.412,rules,False,3,1,0,0
+rules,OCR + 规则提取,INQ-077,ocr_noise,pdf,table_pipe,0.378,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-078,ocr_noise,image,plain,0.997,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-079,ocr_noise,image,no_space,0.948,rules,False,2,1,0,0
+rules,OCR + 规则提取,INQ-080,ocr_noise,image,plain,0.438,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-081,ocr_noise,text,no_space,0.499,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-082,ocr_noise,text,plain,0.348,rules,False,3,0,0,0
+rules,OCR + 规则提取,INQ-083,ocr_noise,text,table_pipe,0.369,rules,False,4,0,0,0
+rules,OCR + 规则提取,INQ-084,ocr_noise,text,plain,0.632,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-085,ocr_noise,text,no_space,0.367,rules,False,4,1,0,0
+rules,OCR + 规则提取,INQ-086,hard,text,plain,0.406,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-087,hard,text,no_space,0.367,rules,False,3,2,0,0
+rules,OCR + 规则提取,INQ-088,hard,text,plain,0.376,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-089,hard,text,x_qty,0.338,rules,False,1,1,0,0
+rules,OCR + 规则提取,INQ-090,hard,text,plain,0.458,rules,False,3,3,2,0
+rules,OCR + 规则提取,INQ-091,hard,text,no_space,0.43,rules,False,3,3,1,0
+rules,OCR + 规则提取,INQ-092,hard,text,table_pipe,0.406,rules,False,2,0,0,0
+rules,OCR + 规则提取,INQ-093,hard,text,x_qty,0.494,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-094,hard,text,no_space,0.73,rules,False,2,2,0,0
+rules,OCR + 规则提取,INQ-095,hard,pdf,no_space,0.621,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-096,hard,pdf,plain,0.588,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-097,hard,pdf,no_space,0.641,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-098,hard,image,plain,0.507,rules,False,2,2,2,1
+rules,OCR + 规则提取,INQ-099,hard,image,plain,0.487,rules,False,3,3,0,0
+rules,OCR + 规则提取,INQ-100,hard,image,plain,0.602,rules,False,3,3,1,0
+llm,OCR + LLM 提取,INQ-001,standard,text,plain,1321.962,llm,False,5,5,4,0
+llm,OCR + LLM 提取,INQ-002,standard,text,plain,1414.409,llm,False,5,5,4,0
+llm,OCR + LLM 提取,INQ-003,standard,text,plain,1749.537,llm,False,5,5,5,1
+llm,OCR + LLM 提取,INQ-004,standard,text,table_pipe,1540.224,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-005,standard,text,table_pipe,2147.313,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-006,standard,text,plain,1775.329,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-007,standard,text,x_qty,1894.144,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-008,standard,text,table_tab,1499.712,llm,False,3,3,1,0
+llm,OCR + LLM 提取,INQ-009,standard,text,plain,1316.556,llm,False,1,1,0,0
+llm,OCR + LLM 提取,INQ-010,standard,text,plain,1337.837,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-011,standard,text,plain,1187.422,llm,False,2,2,1,0
+llm,OCR + LLM 提取,INQ-012,standard,text,plain,2034.61,llm,False,5,5,4,0
+llm,OCR + LLM 提取,INQ-013,standard,text,plain,1182.603,llm,False,3,3,1,0
+llm,OCR + LLM 提取,INQ-014,standard,text,table_tab,1777.565,llm,False,4,4,3,0
+llm,OCR + LLM 提取,INQ-015,standard,pdf,plain,2019.518,llm,False,2,2,1,0
+llm,OCR + LLM 提取,INQ-016,standard,pdf,table_tab,1134.971,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-017,standard,pdf,plain,1133.88,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-018,standard,image,plain,2420.496,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-019,standard,image,table_tab,1069.452,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-020,standard,image,table_pipe,1466.807,llm,False,5,5,5,1
+llm,OCR + LLM 提取,INQ-021,standard,text,table_tab,1520.011,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-022,standard,text,plain,1776.429,llm,False,5,5,4,0
+llm,OCR + LLM 提取,INQ-023,standard,text,plain,1348.447,llm,False,5,6,2,0
+llm,OCR + LLM 提取,INQ-024,standard,text,numbered,1388.55,llm,False,2,2,1,0
+llm,OCR + LLM 提取,INQ-025,standard,text,pipe_line,1068.029,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-026,standard,text,table_pipe,1095.122,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-027,standard,text,numbered,1520.496,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-028,standard,text,table_tab,1548.957,llm,False,5,5,5,1
+llm,OCR + LLM 提取,INQ-029,standard,text,table_tab,1442.571,llm,False,3,3,1,0
+llm,OCR + LLM 提取,INQ-030,standard,text,plain,1022.364,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-031,standard,text,plain,1867.092,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-032,standard,text,plain,1365.85,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-033,standard,text,table_pipe,1883.475,llm,False,5,5,5,1
+llm,OCR + LLM 提取,INQ-034,standard,text,table_tab,1659.124,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-035,standard,pdf,plain,1998.28,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-036,standard,pdf,plain,1422.433,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-037,standard,pdf,numbered,1074.918,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-038,standard,image,plain,1459.116,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-039,standard,image,plain,1274.984,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-040,standard,image,table_pipe,1226.515,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-041,standard,text,plain,1440.142,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-042,standard,text,table_pipe,1780.336,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-043,standard,text,x_qty,1153.602,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-044,standard,text,table_pipe,2401.439,llm,False,5,5,5,1
+llm,OCR + LLM 提取,INQ-045,standard,text,plain,983.095,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-046,standard,text,table_tab,1696.471,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-047,standard,text,table_tab,1411.341,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-048,standard,text,plain,1036.855,llm,False,2,2,1,0
+llm,OCR + LLM 提取,INQ-049,standard,text,plain,1010.075,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-050,standard,text,table_tab,1375.423,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-051,standard,text,plain,1238.488,llm,False,5,5,3,0
+llm,OCR + LLM 提取,INQ-052,standard,text,plain,1702.604,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-053,standard,text,plain,1039.7,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-054,standard,text,table_pipe,1787.761,llm,False,5,5,4,0
+llm,OCR + LLM 提取,INQ-055,standard,pdf,plain,1288.504,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-056,standard,pdf,plain,1884.448,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-057,standard,pdf,table_tab,1287.414,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-058,standard,image,plain,1402.786,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-059,standard,image,plain,1531.336,llm,False,5,5,4,0
+llm,OCR + LLM 提取,INQ-060,standard,image,table_pipe,1300.811,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-061,ocr_noise,text,table_tab,1458.485,llm,False,4,4,1,0
+llm,OCR + LLM 提取,INQ-062,ocr_noise,text,plain,1839.366,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-063,ocr_noise,text,table_pipe,1388.995,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-064,ocr_noise,text,plain,1022.59,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-065,ocr_noise,text,table_pipe,1181.252,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-066,ocr_noise,text,table_tab,1642.074,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-067,ocr_noise,text,numbered,1040.389,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-068,ocr_noise,text,plain,1497.369,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-069,ocr_noise,text,numbered,1818.547,llm,False,4,4,2,0
+llm,OCR + LLM 提取,INQ-070,ocr_noise,text,table_pipe,1104.135,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-071,ocr_noise,text,plain,1109.316,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-072,ocr_noise,text,plain,1021.673,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-073,ocr_noise,text,table_pipe,1259.263,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-074,ocr_noise,text,numbered,2050.156,llm,False,4,4,4,1
+llm,OCR + LLM 提取,INQ-075,ocr_noise,pdf,numbered,1089.638,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-076,ocr_noise,pdf,table_tab,1348.571,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-077,ocr_noise,pdf,table_pipe,1453.195,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-078,ocr_noise,image,plain,1444.425,llm,False,2,1,1,0
+llm,OCR + LLM 提取,INQ-079,ocr_noise,image,no_space,1068.096,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-080,ocr_noise,image,plain,1496.362,llm,False,2,2,0,0
+llm,OCR + LLM 提取,INQ-081,ocr_noise,text,no_space,1139.335,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-082,ocr_noise,text,plain,1685.291,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-083,ocr_noise,text,table_pipe,2048.052,llm,False,4,4,3,0
+llm,OCR + LLM 提取,INQ-084,ocr_noise,text,plain,1573.228,llm,False,2,2,1,0
+llm,OCR + LLM 提取,INQ-085,ocr_noise,text,no_space,1848.616,llm,False,4,4,3,0
+llm,OCR + LLM 提取,INQ-086,hard,text,plain,1523.688,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-087,hard,text,no_space,1108.208,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-088,hard,text,plain,1024.811,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-089,hard,text,x_qty,2589.952,llm,False,1,1,1,1
+llm,OCR + LLM 提取,INQ-090,hard,text,plain,1715.453,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-091,hard,text,no_space,1828.317,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-092,hard,text,table_pipe,1088.504,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-093,hard,text,x_qty,1411.889,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-094,hard,text,no_space,1699.988,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-095,hard,pdf,no_space,1408.777,llm,False,3,3,1,0
+llm,OCR + LLM 提取,INQ-096,hard,pdf,plain,1179.128,llm,False,3,3,2,0
+llm,OCR + LLM 提取,INQ-097,hard,pdf,no_space,1345.305,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-098,hard,image,plain,1420.884,llm,False,2,2,2,1
+llm,OCR + LLM 提取,INQ-099,hard,image,plain,1963.713,llm,False,3,3,3,1
+llm,OCR + LLM 提取,INQ-100,hard,image,plain,1381.129,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-001,standard,text,plain,2594.179,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-002,standard,text,plain,1409.254,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-003,standard,text,plain,1067.814,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-004,standard,text,table_pipe,1201.482,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-005,standard,text,table_pipe,1038.873,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-006,standard,text,plain,986.195,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-007,standard,text,x_qty,1479.238,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-008,standard,text,table_tab,957.736,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-009,standard,text,plain,1141.5,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-010,standard,text,plain,938.131,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-011,standard,text,plain,1922.718,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-012,standard,text,plain,1089.662,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-013,standard,text,plain,890.543,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-014,standard,text,table_tab,1206.687,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-015,standard,pdf,plain,1161.366,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-016,standard,pdf,table_tab,1177.36,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-017,standard,pdf,plain,1024.887,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-018,standard,image,plain,954.715,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-019,standard,image,table_tab,1129.946,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-020,standard,image,table_pipe,1235.974,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-021,standard,text,table_tab,1213.389,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-022,standard,text,plain,1078.298,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-023,standard,text,plain,1457.559,llm,False,5,6,5,0
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-024,standard,text,numbered,926.117,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-025,standard,text,pipe_line,1092.019,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-026,standard,text,table_pipe,1380.117,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-027,standard,text,numbered,1735.802,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-028,standard,text,table_tab,1869.963,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-029,standard,text,table_tab,1565.045,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-030,standard,text,plain,1138.651,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-031,standard,text,plain,1423.781,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-032,standard,text,plain,1834.858,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-033,standard,text,table_pipe,1590.476,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-034,standard,text,table_tab,1328.624,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-035,standard,pdf,plain,1521.058,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-036,standard,pdf,plain,1401.355,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-037,standard,pdf,numbered,1068.954,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-038,standard,image,plain,1643.589,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-039,standard,image,plain,1379.668,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-040,standard,image,table_pipe,1032.333,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-041,standard,text,plain,1377.329,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-042,standard,text,table_pipe,1435.103,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-043,standard,text,x_qty,1345.675,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-044,standard,text,table_pipe,2185.436,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-045,standard,text,plain,1332.128,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-046,standard,text,table_tab,985.193,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-047,standard,text,table_tab,1714.468,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-048,standard,text,plain,1017.409,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-049,standard,text,plain,1523.132,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-050,standard,text,table_tab,1298.61,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-051,standard,text,plain,1533.899,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-052,standard,text,plain,1011.188,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-053,standard,text,plain,1119.797,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-054,standard,text,table_pipe,1599.078,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-055,standard,pdf,plain,1104.306,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-056,standard,pdf,plain,947.865,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-057,standard,pdf,table_tab,1152.801,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-058,standard,image,plain,1567.32,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-059,standard,image,plain,1152.113,llm,False,5,5,5,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-060,standard,image,table_pipe,1239.059,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-061,ocr_noise,text,table_tab,1286.112,llm,False,4,4,1,0
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-062,ocr_noise,text,plain,899.272,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-063,ocr_noise,text,table_pipe,1246.891,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-064,ocr_noise,text,plain,1258.552,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-065,ocr_noise,text,table_pipe,1292.149,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-066,ocr_noise,text,table_tab,1601.915,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-067,ocr_noise,text,numbered,1446.647,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-068,ocr_noise,text,plain,1578.56,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-069,ocr_noise,text,numbered,1515.807,llm,False,4,4,3,0
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-070,ocr_noise,text,table_pipe,1518.245,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-071,ocr_noise,text,plain,1262.635,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-072,ocr_noise,text,plain,1062.398,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-073,ocr_noise,text,table_pipe,1040.811,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-074,ocr_noise,text,numbered,1078.721,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-075,ocr_noise,pdf,numbered,1266.045,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-076,ocr_noise,pdf,table_tab,1255.504,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-077,ocr_noise,pdf,table_pipe,1680.235,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-078,ocr_noise,image,plain,1205.566,llm,False,2,1,1,0
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-079,ocr_noise,image,no_space,1388.732,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-080,ocr_noise,image,plain,1322.016,llm,False,2,2,0,0
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-081,ocr_noise,text,no_space,1201.374,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-082,ocr_noise,text,plain,1236.727,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-083,ocr_noise,text,table_pipe,1495.806,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-084,ocr_noise,text,plain,1677.33,llm,False,2,1,1,0
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-085,ocr_noise,text,no_space,1016.643,llm,False,4,4,4,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-086,hard,text,plain,1560.467,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-087,hard,text,no_space,1214.416,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-088,hard,text,plain,1180.042,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-089,hard,text,x_qty,1261.885,llm,False,1,1,1,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-090,hard,text,plain,1714.702,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-091,hard,text,no_space,1549.847,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-092,hard,text,table_pipe,7941.251,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-093,hard,text,x_qty,1432.582,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-094,hard,text,no_space,1089.971,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-095,hard,pdf,no_space,1449.879,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-096,hard,pdf,plain,1100.795,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-097,hard,pdf,no_space,1490.928,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-098,hard,image,plain,1358.346,llm,False,2,2,2,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-099,hard,image,plain,1747.357,llm,False,3,3,3,1
+llm_rag,OCR + LLM + RAG 物料匹配,INQ-100,hard,image,plain,1261.582,llm,False,3,3,3,1

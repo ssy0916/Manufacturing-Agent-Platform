@@ -17,6 +17,8 @@
 | `fastapi/agent/tools/` | 16 个本地 `@tool`（guard 包装） |
 | `fastapi/agent/domain/` | 6 个采购/生产远程 MCP 工具目录与 Enterprise Supervisor |
 | `fastapi/agent/permissions.py` | AI 工具权限矩阵、默认拒绝、调用审计 |
+| `fastapi/ai_algo/` | 独立 AI 算法模块：解析/规则+LLM 提取/RAG 物料匹配/缓存/限流/评测数据集与三项实验报告 |
+| `fastapi/experiments/` | 性能与并发对比实验（`concurrency_benchmark.py`、`ai_inference_benchmark.py`） |
 | `fastapi/routers/` | REST/SSE 路由：`agent.py`、`skills.py`、`observability.py`、`rag.py`、`document.py`、`wecom.py`、`inquiry.py`、`trade.py` 等 |
 | `fastapi/core/` | 配置、数据库、认证、确认令牌、防腐层、按域切流、企微、自动化公共逻辑 |
 | `springboot/` | 业务真相源（五 schema）+ Spring AI MCP Server |

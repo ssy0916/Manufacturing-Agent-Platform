@@ -18,9 +18,16 @@ export const recognizeInquiry = (id, body = {}) => request({ url: `/wms/inquiry/
 export const sendInquiry = (id, body) => request({ url: `/wms/inquiry/${id}/send`, method: 'post', data: body })
 export const submitQuote = (body) => request({ url: '/wms/quotation/submit', method: 'post', data: body })
 export const getQuotes = (inquiryId) => request({ url: '/wms/quotation/list', method: 'get', params: { inquiryId } })
-export const runComparison = (id) => request({ url: `/wms/comparison/${id}`, method: 'post' })
+export const runComparison = (id, body) => request({ url: `/wms/comparison/${id}`, method: 'post', data: body })
 export const getComparisons = (inquiryId) => request({ url: '/wms/comparison/list', method: 'get', params: { inquiryId } })
 export const generateOrders = (id, body) => request({ url: `/wms/inquiry/${id}/orders`, method: 'post', data: body })
+
+// 独立 AI 算法模块与实验报告（/ai-algo）
+export const getAiAlgoStatus = () => request({ url: '/ai-algo/status', method: 'get' })
+export const recognizeAiAlgo = (body) => request({ url: '/ai-algo/recognize', method: 'post', data: body })
+export const getAiEvaluation = () => request({ url: '/ai-algo/evaluation/latest', method: 'get' })
+export const getAiRankingReport = () => request({ url: '/ai-algo/ranking/latest', method: 'get' })
+export const getAiPerformanceReport = () => request({ url: '/ai-algo/performance/latest', method: 'get' })
 
 export const getCrmCustomers = () => request({ url: '/wms/crm/customers', method: 'get' })
 export const saveCrmCustomer = (body) => request({ url: '/wms/crm/customers', method: 'post', data: body })

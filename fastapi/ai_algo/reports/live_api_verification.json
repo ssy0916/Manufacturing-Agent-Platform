@@ -1,0 +1,66 @@
+{
+  "reportType": "live_api_verification",
+  "verifiedAt": "2027-01-01T00:40:00+08:00",
+  "secretHandling": {
+    "keyLocation": "fastapi/.env (gitignored by .gitignore:*.env)",
+    "committed": false,
+    "printed": false,
+    "note": "本报告不包含密钥、前缀或任何可还原密钥的片段"
+  },
+  "provider": {
+    "baseUrl": "https://api.deepseek.com",
+    "requestedModel": "deepseek-chat",
+    "responseModel": "deepseek-flash",
+    "keyReadyInSettings": true
+  },
+  "capabilityProbe": {
+    "chatCompletions": {"supported": true, "httpStatus": 200, "latencyMs": 1190, "reply": "OK"},
+    "visionChat": {"supported": true, "httpStatus": 200, "latencyMs": 1140, "note": "OpenAI 兼容 image_url 输入可用；模型可读取测试图片文字"},
+    "visionOcrOnGeneratedImage": {"supported": true, "latencyMs": 1260, "expectedText": "6204-2RS 20PCS", "recognizedText": "6204-2RS 20PCS"},
+    "embeddings": {
+      "supported": false,
+      "httpStatus": 404,
+      "fallback": "local IDF n-gram hash 256d",
+      "fallbackVerifiedFor": ["agent.rag.embeddings", "ai_algo.material_kb.BatchEmbedder"]
+    }
+  },
+  "checks": [
+    {"id": "ai_algo_text_rules", "endpoint": "/ai-algo/recognize (直接调用流水线)", "status": "passed", "result": "extractor=rules, 3 items, latency≈4.9ms, goodsId 全部为空（符合规则方案定位）"},
+    {"id": "ai_algo_text_llm", "endpoint": "/ai-algo/recognize (直接调用流水线)", "status": "passed", "result": "extractor=llm, fallback=false, 3 items, latency≈1.53s"},
+    {"id": "ai_algo_text_llm_rag", "endpoint": "/ai-algo/recognize (直接调用流水线)", "status": "passed", "result": "extractor=llm, goodsId=[20,19,1], 字段规范化正确；修复 Embedding 降级记忆后单次 RAG 阶段≈5ms"},
+    {"id": "ai_algo_image_llm_rag", "endpoint": "POST /ai-algo/recognize (image base64)", "status": "passed", "result": "engine=vision, OCR='6204-2RS 20PCS', extractor=llm, goodsId=20, item 深沟球轴承 6204-2RS 20 个, 首次调用≈4.16s（含知识库冷启动）"},
+    {"id": "ai_algo_pdf_llm_rag", "endpoint": "POST /ai-algo/recognize (pdfBase64)", "status": "passed", "result": "engine=pypdf, extractor=llm, goodsId=[20,19], latency≈2.40s"},
+    {"id": "legacy_inquiry_parse", "endpoint": "POST /agent/inquiry/parse", "status": "passed", "result": "extractor=llm, 2 items, goodsId=[20,19], latency≈1.60s"},
+    {"id": "legacy_document_recognize_text", "endpoint": "POST /agent/document/recognize", "status": "passed", "result": "extractor=llm, structuredItems goodsId=[20,19], confirmToken 已签发, latency≈0.98s"},
+    {"id": "legacy_document_recognize_pdf", "endpoint": "POST /agent/document/recognize", "status": "passed", "result": "engine=pypdf, extractor=llm, goodsId=[20,19], confirmToken 已签发, latency≈1.26s"},
+    {"id": "agent_chat_native", "endpoint": "POST /agent/chat (mode=auto)", "status": "passed", "result": "engine=native, tool=query_inventory, answer='3', 无 error 帧, latency≈2.51s"},
+    {"id": "agent_chat_langgraph", "endpoint": "POST /agent/chat (mode=langgraph)", "status": "passed", "result": "engine=langgraph, dispatch inventory_agent, 219 token 帧, done 帧, 无 error, latency≈6.43s"},
+    {"id": "agent_chat_langgraph_skill", "endpoint": "POST /agent/chat (skill=inventory-analysis)", "status": "passed", "result": "修复步骤预算后 engine=langgraph, skill=inventory-analysis, 144 token 帧, done 帧, 无 error, latency≈5.83s"},
+    {"id": "skill_runner", "endpoint": "POST /agent/skills/inventory-analysis/run", "status": "passed", "result": "status=done, 8 次工具调用（query_low_stock/stats_inventory_structure/query_inventory/query_inventory_log）, latency≈7.71s, 执行日志写入成功"},
+    {"id": "rag_endpoints", "endpoint": "/agent/rag/status|reindex|search", "status": "passed", "result": "10 blocks, 远程 Embedding 404 后自动本地降级；reindex updated=10 latency≈0.02s；search 返回命中"},
+    {"id": "material_kb", "endpoint": "/ai-algo/material-kb/search", "status": "passed", "result": "embeddingMode=local, 查询 '深沟球轴承 6204-2RS' top1 goodsId=20 score≈0.89"},
+    {"id": "wecom_replay_and_order_chain", "endpoint": "POST /agent/wecom/inbound → send → quotation → comparison(multi_feature) → orders", "status": "passed", "result": "临时独立库验证：extractor=llm goodsId=[20,19]；多特征比价 goods20 推荐 4 号(65.0/最低 62.5)、goods19 推荐 6 号(6.8)；生成销售单 XS202701010001 金额 2500.0、2 张采购单"},
+    {"id": "live_evaluation_100", "endpoint": "python -m ai_algo.evaluate --provider live", "status": "passed", "result": "100 份/294 行：rules F1=14.49%, llm F1=84.01%, llm_rag F1=97.44%；文档准确率 5%/64%/94%；目录匹配 99.28%；RAG 阶段均值 13.27ms/份"}
+  ],
+  "liveEvaluationSummary": {
+    "provider": "live-llm",
+    "documents": 100,
+    "items": 294,
+    "schemes": {
+      "rules": {"documentAccuracy": 0.05, "itemF1": 0.1449, "orderReadyF1": 0.0, "catalogMatchAccuracy": 0.0, "p50Ms": 0.4, "p95Ms": 0.6},
+      "llm": {"documentAccuracy": 0.64, "itemF1": 0.8401, "orderReadyF1": 0.0578, "catalogMatchAccuracy": 0.0, "p50Ms": 1417.6, "p95Ms": 2048.2},
+      "llm_rag": {"documentAccuracy": 0.94, "itemF1": 0.9744, "orderReadyF1": 0.9744, "catalogMatchAccuracy": 0.9928, "catalogFalsePositiveRate": 0.0, "p50Ms": 1264.3, "p95Ms": 1836.6, "ragStageMeanMs": 13.27}
+    }
+  },
+  "defectsFoundAndFixed": [
+    {"title": "LangGraph 步数预算把流式 token 分片当作步骤", "symptom": "真实模型长回答超过 80 个 token 分片时，/agent/chat(skill=...) 输出部分内容后报“Agent 步骤数超限”且没有 done 帧", "fix": "agent/graphs/supervisor_graph.py 改为按主管推理轮次与专家分派次数计步，token 分片不再消耗步数预算", "regressionTests": ["test_supervisor_step_budget_counts_turns_not_token_chunks", "test_supervisor_step_budget_still_blocks_excess_dispatches"]},
+    {"title": "远程 Embedding 不可用时每次 RAG 查询重复失败", "symptom": "DeepSeek /embeddings 返回 404 后，BatchEmbedder auto 模式每次查询仍重复请求并回退，RAG 识单额外增加约 2 秒", "fix": "ai_algo/material_kb.py 在 auto 模式首次远程失败后记住降级，仅首次尝试并回退本地", "regressionTests": ["test_material_kb_and_rag_pipeline_schemes"]},
+    {"title": "纯型号行被真实 LLM 丢弃", "symptom": "输入 '6204-2RS 20pcs' 单行型号时模型返回 material 为空，提取逻辑丢弃该行", "fix": "强化 ai_algo/extractors.py 提示词：纯型号行须将型号填入 material 并在 spec 保留", "regressionTests": ["test_live_llm_retries_503_then_parses"]},
+    {"title": "测试套件未隔离真实密钥", "symptom": "本地 .env 填入真实密钥后，旧识单测试可能访问外部 API，结果不确定且产生费用", "fix": "tests/conftest.py 在导入应用前强制占位密钥/本地 Embedding，并将旧 llm_extract 替换为立即回退，测试保持 100% 离线", "regressionTests": ["全量 125 用例通过"]}
+  ],
+  "notVerified": [
+    "企业微信真实开放 API（回调验签/消息推送/素材下载）：WECOM_ENABLED=false 且未提供企微 CorpID/Secret/Token/AESKey；已通过管理员回放入口验证同一捕获与解析链路。",
+    "远程 Embedding 成功路径：当前 DeepSeek 服务未提供 /embeddings（404），只验证了失败后自动降级本地向量检索；如需远程向量可另配支持 Embeddings 的 OpenAI 兼容服务。",
+    "SpringBoot / 真实 PostgreSQL / 远程业务 MCP：本机未启动对应服务，本轮未做端到端联调（其自动化测试仍为 H2 模式）。"
+  ]
+}

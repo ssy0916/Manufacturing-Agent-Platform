@@ -1,0 +1,1383 @@
+{
+  "reportType": "supplier_ranking_experiment",
+  "generatedAt": "2027-01-01T00:17:40",
+  "elapsedSeconds": 0.025,
+  "seed": 20261231,
+  "caveat": "报价为合成场景，供应商历史质量/履约为演示构造数据；用于算法行为与权重敏感性验证，不代表真实采购绩效。",
+  "featureNormalization": {
+    "price": "priceScore = min_price / quote_price，截断到 (0, 1]；价格相同均为 1.0；对报价倍数变化稳定、不受极端高价拉偏",
+    "delivery": "(max_lead_days - lead_days) / (max_lead_days - min_lead_days)；组内交期相同时均为 1.0；仅用于同一物料行内比较",
+    "quality": "(batches_passed + 5 × 0.90) / (batches_total + 5)；小样本向 0.90 先验收缩，无历史时取 0.90",
+    "fulfillment": "0.8 × [(on_time_orders + 5 × 0.85) / (orders_total + 5)] + 0.2 × max(0, 1 - avg_delay_days / 15)；无历史时取 0.85",
+    "total": "totalScore = Σ(weight_i × score_i)，权重非负且和为 1；按 totalScore 降序，平局依次按报价低、交期短、quoteId 小"
+  },
+  "weightBusinessMeaning": {
+    "price": "价格竞争力：采购成本仍是首要因素（最低价/报价，0~1），权重越高越偏向低价",
+    "delivery": "交货周期：交期越短得分越高（组内逆序 min-max，0~1），权重越高越偏向快交付",
+    "quality": "历史质量表现：供应商历史批次合格率的贝叶斯平滑值（0~1），降低低价低质风险",
+    "fulfillment": "历史履约表现：按期交付率与平均延期天数综合（0~1），衡量长期交付稳定性"
+  },
+  "defaultProfile": "balanced",
+  "weightProfiles": {
+    "balanced": {
+      "price": 0.55,
+      "delivery": 0.2,
+      "quality": 0.15,
+      "fulfillment": 0.1
+    },
+    "cost_first": {
+      "price": 0.7,
+      "delivery": 0.15,
+      "quality": 0.1,
+      "fulfillment": 0.05
+    },
+    "delivery_first": {
+      "price": 0.4,
+      "delivery": 0.35,
+      "quality": 0.15,
+      "fulfillment": 0.1
+    },
+    "quality_first": {
+      "price": 0.35,
+      "delivery": 0.15,
+      "quality": 0.35,
+      "fulfillment": 0.15
+    }
+  },
+  "decision": "multi_feature 为显式可选策略；比价接口默认仍为 lowest_price，避免改变既有推荐与订单生成结果。",
+  "trainingRoadmap": [
+    {
+      "stage": "数据积累（0~6 个月）",
+      "actions": "把采购订单、入库验收、质检不合格记录、到货时间、退货/索赔、报价与成交结果按 supplier_id + goods_id + 时间落库；至少积累每供应商 30+ 笔成交与 100+ 批验收。",
+      "label": "构造样本标签：成交选择（selected/not）、履约结果（按期、合格率、总拥有成本 TCO）、客户投诉/停线损失等。"
+    },
+    {
+      "stage": "离线学习排序（6~12 个月）",
+      "actions": "以“同一询价单同一物料行的多个报价”为组，训练 Learning-to-Rank（LambdaMART / ListNet）或 Pairwise RankNet；特征扩展为价格、交期、历史质量、历史履约、产能利用率、账期、距离/运费、物料品类专长、报价有效期、季节性。",
+      "label": "以真实成交选择 + 履约结果（含延期/不合格惩罚）作为相关性标签，使用 NDCG@1、MRR、成交后履约合格率评估；按时间切分避免数据泄漏。"
+    },
+    {
+      "stage": "在线校准与闭环（12 个月+）",
+      "actions": "用逻辑回归/Platt 校准输出可解释概率，再与业务规则（单源/多源、框架协议、供应商配额）融合；A/B 或影子模式对比多特征加权基线，监控推荐变更率、采购降本率、按期交付率、来料合格率。",
+      "label": "冷启动供应商使用先验/相似品类迁移，定期用新履约数据增量训练，防止供应商策略被历史偏见锁定。"
+    }
+  ],
+  "experimentDesign": {
+    "scenarios": 72,
+    "goodsKinds": 6,
+    "suppliers": 10,
+    "quotesPerScenario": "按物料品类限定 3~5 家候选供应商后随机 2~4 家",
+    "priceGeneration": "基准价 × U(0.84, 1.26)",
+    "leadDays": "见各物料区间随机",
+    "selection": "固定随机种子 20261231 生成；历史数据演示构造"
+  },
+  "history": [
+    {
+      "supplierId": 1,
+      "supplierName": "华东钢铁贸易有限公司",
+      "batchesTotal": 120,
+      "qualityPassRate": 0.9833,
+      "qualityScore": 0.98,
+      "ordersTotal": 80,
+      "onTimeRate": 0.95,
+      "avgDelayDays": 0.8,
+      "fulfillmentScore": 0.9446
+    },
+    {
+      "supplierId": 2,
+      "supplierName": "广州塑胶原料有限公司",
+      "batchesTotal": 90,
+      "qualityPassRate": 0.9556,
+      "qualityScore": 0.9526,
+      "ordersTotal": 60,
+      "onTimeRate": 0.9333,
+      "avgDelayDays": 1.1,
+      "fulfillmentScore": 0.9269
+    },
+    {
+      "supplierId": 3,
+      "supplierName": "深圳市华芯电子元器件有限公司",
+      "batchesTotal": 70,
+      "qualityPassRate": 0.9571,
+      "qualityScore": 0.9533,
+      "ordersTotal": 50,
+      "onTimeRate": 0.88,
+      "avgDelayDays": 2.0,
+      "fulfillmentScore": 0.8752
+    },
+    {
+      "supplierId": 4,
+      "supplierName": "京诚五金机电批发部",
+      "batchesTotal": 40,
+      "qualityPassRate": 0.875,
+      "qualityScore": 0.8778,
+      "ordersTotal": 45,
+      "onTimeRate": 0.8444,
+      "avgDelayDays": 2.2,
+      "fulfillmentScore": 0.8467
+    },
+    {
+      "supplierId": 5,
+      "supplierName": "苏州锦华纺织面料厂",
+      "batchesTotal": 85,
+      "qualityPassRate": 0.9529,
+      "qualityScore": 0.95,
+      "ordersTotal": 55,
+      "onTimeRate": 0.9273,
+      "avgDelayDays": 1.0,
+      "fulfillmentScore": 0.9233
+    },
+    {
+      "supplierId": 6,
+      "supplierName": "杭州安稳包装材料有限公司",
+      "batchesTotal": 140,
+      "qualityPassRate": 0.9714,
+      "qualityScore": 0.969,
+      "ordersTotal": 100,
+      "onTimeRate": 0.96,
+      "avgDelayDays": 0.6,
+      "fulfillmentScore": 0.9558
+    },
+    {
+      "supplierId": 7,
+      "supplierName": "东莞市精工机械配件厂",
+      "batchesTotal": 60,
+      "qualityPassRate": 0.95,
+      "qualityScore": 0.9462,
+      "ordersTotal": 70,
+      "onTimeRate": 0.9143,
+      "avgDelayDays": 1.5,
+      "fulfillmentScore": 0.908
+    },
+    {
+      "supplierId": 8,
+      "supplierName": "蜀汉化工原料贸易有限公司",
+      "batchesTotal": 50,
+      "qualityPassRate": 0.88,
+      "qualityScore": 0.8818,
+      "ordersTotal": 40,
+      "onTimeRate": 0.825,
+      "avgDelayDays": 2.8,
+      "fulfillmentScore": 0.8249
+    },
+    {
+      "supplierId": 9,
+      "supplierName": "江城汽车零部件供应商",
+      "batchesTotal": 75,
+      "qualityPassRate": 0.92,
+      "qualityScore": 0.9187,
+      "ordersTotal": 65,
+      "onTimeRate": 0.8923,
+      "avgDelayDays": 1.8,
+      "fulfillmentScore": 0.8874
+    },
+    {
+      "supplierId": 10,
+      "supplierName": "甬城日用百货批发部",
+      "batchesTotal": 30,
+      "qualityPassRate": 0.8333,
+      "qualityScore": 0.8429,
+      "ordersTotal": 35,
+      "onTimeRate": 0.8,
+      "avgDelayDays": 3.2,
+      "fulfillmentScore": 0.8023
+    }
+  ],
+  "summary": {
+    "lowest_price": {
+      "strategy": "lowest_price",
+      "profile": null,
+      "scenarios": 72,
+      "changedVsLowest": 0,
+      "changedRate": 0.0,
+      "avgPricePremiumPct": 0.0,
+      "maxPricePremiumPct": 0.0,
+      "avgSelectedLeadDays": 5.681,
+      "avgLeadDaysDeltaVsLowest": 0.0,
+      "avgSelectedQualityPassRate": 0.911,
+      "avgSelectedOnTimeRate": 0.878,
+      "avgQualityDeltaPct": 0.0,
+      "avgOnTimeDeltaPct": 0.0,
+      "examples": []
+    },
+    "balanced": {
+      "strategy": "multi_feature",
+      "profile": "balanced",
+      "scenarios": 72,
+      "changedVsLowest": 37,
+      "changedRate": 0.5139,
+      "avgPricePremiumPct": 8.389,
+      "maxPricePremiumPct": 40.65,
+      "avgSelectedLeadDays": 3.708,
+      "avgLeadDaysDeltaVsLowest": -1.972,
+      "avgSelectedQualityPassRate": 0.925,
+      "avgSelectedOnTimeRate": 0.889,
+      "avgQualityDeltaPct": 1.407,
+      "avgOnTimeDeltaPct": 1.117,
+      "examples": [
+        {
+          "scenarioId": "SCN-001",
+          "goodsId": 20,
+          "goodsName": "深沟球轴承 6204-2RS",
+          "lowestPriceSupplier": {
+            "supplierId": 7,
+            "supplierName": "东莞市精工机械配件厂",
+            "unitPrice": 63.76,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 70.83,
+            "leadDays": 2,
+            "totalScore": 0.9216,
+            "scores": {
+              "price": 0.9002,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 11.09,
+          "leadDaysDelta": -4,
+          "qualityPassRateDeltaPct": -3.0,
+          "onTimeRateDeltaPct": -2.2
+        },
+        {
+          "scenarioId": "SCN-004",
+          "goodsId": 16,
+          "goodsName": "五层瓦楞纸箱 400*300*200",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 7.35,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.9,
+            "leadDays": 1,
+            "totalScore": 0.9526,
+            "scores": {
+              "price": 0.9304,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 7.48,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 1.58,
+          "onTimeRateDeltaPct": 2.67
+        },
+        {
+          "scenarioId": "SCN-005",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 27.11,
+            "leadDays": 10
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 38.13,
+            "leadDays": 5,
+            "totalScore": 0.8176,
+            "scores": {
+              "price": 0.711,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 40.65,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-006",
+          "goodsId": 6,
+          "goodsName": "电解电容 470μF/25V",
+          "lowestPriceSupplier": {
+            "supplierId": 3,
+            "supplierName": "深圳市华芯电子元器件有限公司",
+            "unitPrice": 1.65,
+            "leadDays": 12
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 1.69,
+            "leadDays": 4,
+            "totalScore": 0.9635,
+            "scores": {
+              "price": 0.9763,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 2.42,
+          "leadDaysDelta": -8,
+          "qualityPassRateDeltaPct": -3.71,
+          "onTimeRateDeltaPct": 1.23
+        },
+        {
+          "scenarioId": "SCN-008",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 10,
+            "supplierName": "甬城日用百货批发部",
+            "unitPrice": 7.14,
+            "leadDays": 7
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.39,
+            "leadDays": 2,
+            "totalScore": 0.9723,
+            "scores": {
+              "price": 0.9662,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 3.5,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 13.81,
+          "onTimeRateDeltaPct": 16.0
+        },
+        {
+          "scenarioId": "SCN-011",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 26.92,
+            "leadDays": 8
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 31.69,
+            "leadDays": 3,
+            "totalScore": 0.8937,
+            "scores": {
+              "price": 0.8495,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 17.72,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-014",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 8,
+            "supplierName": "蜀汉化工原料贸易有限公司",
+            "unitPrice": 6.18,
+            "leadDays": 3
+          },
+          "selectedSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 6.23,
+            "leadDays": 1,
+            "totalScore": 0.9812,
+            "scores": {
+              "price": 0.992,
+              "delivery": 1.0,
+              "quality": 0.9526,
+              "fulfillment": 0.9269
+            }
+          },
+          "pricePremiumPct": 0.81,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 7.56,
+          "onTimeRateDeltaPct": 10.83
+        },
+        {
+          "scenarioId": "SCN-016",
+          "goodsId": 16,
+          "goodsName": "五层瓦楞纸箱 400*300*200",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 8.57,
+            "leadDays": 10
+          },
+          "selectedSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 9.83,
+            "leadDays": 4,
+            "totalScore": 0.8959,
+            "scores": {
+              "price": 0.8718,
+              "delivery": 1.0,
+              "quality": 0.8778,
+              "fulfillment": 0.8467
+            }
+          },
+          "pricePremiumPct": 14.7,
+          "leadDaysDelta": -6,
+          "qualityPassRateDeltaPct": -8.06,
+          "onTimeRateDeltaPct": -8.89
+        }
+      ]
+    },
+    "cost_first": {
+      "strategy": "multi_feature",
+      "profile": "cost_first",
+      "scenarios": 72,
+      "changedVsLowest": 25,
+      "changedRate": 0.3472,
+      "avgPricePremiumPct": 3.351,
+      "maxPricePremiumPct": 21.52,
+      "avgSelectedLeadDays": 4.292,
+      "avgLeadDaysDeltaVsLowest": -1.389,
+      "avgSelectedQualityPassRate": 0.921,
+      "avgSelectedOnTimeRate": 0.887,
+      "avgQualityDeltaPct": 0.976,
+      "avgOnTimeDeltaPct": 0.846,
+      "examples": [
+        {
+          "scenarioId": "SCN-001",
+          "goodsId": 20,
+          "goodsName": "深沟球轴承 6204-2RS",
+          "lowestPriceSupplier": {
+            "supplierId": 7,
+            "supplierName": "东莞市精工机械配件厂",
+            "unitPrice": 63.76,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 70.83,
+            "leadDays": 2,
+            "totalScore": 0.9164,
+            "scores": {
+              "price": 0.9002,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 11.09,
+          "leadDaysDelta": -4,
+          "qualityPassRateDeltaPct": -3.0,
+          "onTimeRateDeltaPct": -2.2
+        },
+        {
+          "scenarioId": "SCN-004",
+          "goodsId": 16,
+          "goodsName": "五层瓦楞纸箱 400*300*200",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 7.35,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.9,
+            "leadDays": 1,
+            "totalScore": 0.946,
+            "scores": {
+              "price": 0.9304,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 7.48,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 1.58,
+          "onTimeRateDeltaPct": 2.67
+        },
+        {
+          "scenarioId": "SCN-006",
+          "goodsId": 6,
+          "goodsName": "电解电容 470μF/25V",
+          "lowestPriceSupplier": {
+            "supplierId": 3,
+            "supplierName": "深圳市华芯电子元器件有限公司",
+            "unitPrice": 1.65,
+            "leadDays": 12
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 1.69,
+            "leadDays": 4,
+            "totalScore": 0.9697,
+            "scores": {
+              "price": 0.9763,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 2.42,
+          "leadDaysDelta": -8,
+          "qualityPassRateDeltaPct": -3.71,
+          "onTimeRateDeltaPct": 1.23
+        },
+        {
+          "scenarioId": "SCN-008",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 10,
+            "supplierName": "甬城日用百货批发部",
+            "unitPrice": 7.14,
+            "leadDays": 7
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.39,
+            "leadDays": 2,
+            "totalScore": 0.971,
+            "scores": {
+              "price": 0.9662,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 3.5,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 13.81,
+          "onTimeRateDeltaPct": 16.0
+        },
+        {
+          "scenarioId": "SCN-011",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 26.92,
+            "leadDays": 8
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 31.69,
+            "leadDays": 3,
+            "totalScore": 0.881,
+            "scores": {
+              "price": 0.8495,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 17.72,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-014",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 8,
+            "supplierName": "蜀汉化工原料贸易有限公司",
+            "unitPrice": 6.18,
+            "leadDays": 3
+          },
+          "selectedSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 6.23,
+            "leadDays": 1,
+            "totalScore": 0.986,
+            "scores": {
+              "price": 0.992,
+              "delivery": 1.0,
+              "quality": 0.9526,
+              "fulfillment": 0.9269
+            }
+          },
+          "pricePremiumPct": 0.81,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 7.56,
+          "onTimeRateDeltaPct": 10.83
+        },
+        {
+          "scenarioId": "SCN-016",
+          "goodsId": 16,
+          "goodsName": "五层瓦楞纸箱 400*300*200",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 8.57,
+            "leadDays": 10
+          },
+          "selectedSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 9.83,
+            "leadDays": 4,
+            "totalScore": 0.8904,
+            "scores": {
+              "price": 0.8718,
+              "delivery": 1.0,
+              "quality": 0.8778,
+              "fulfillment": 0.8467
+            }
+          },
+          "pricePremiumPct": 14.7,
+          "leadDaysDelta": -6,
+          "qualityPassRateDeltaPct": -8.06,
+          "onTimeRateDeltaPct": -8.89
+        },
+        {
+          "scenarioId": "SCN-020",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 6.94,
+            "leadDays": 3
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.34,
+            "leadDays": 1,
+            "totalScore": 0.9565,
+            "scores": {
+              "price": 0.9455,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 5.76,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 1.58,
+          "onTimeRateDeltaPct": 2.67
+        }
+      ]
+    },
+    "delivery_first": {
+      "strategy": "multi_feature",
+      "profile": "delivery_first",
+      "scenarios": 72,
+      "changedVsLowest": 43,
+      "changedRate": 0.5972,
+      "avgPricePremiumPct": 10.723,
+      "maxPricePremiumPct": 40.65,
+      "avgSelectedLeadDays": 3.556,
+      "avgLeadDaysDeltaVsLowest": -2.125,
+      "avgSelectedQualityPassRate": 0.931,
+      "avgSelectedOnTimeRate": 0.896,
+      "avgQualityDeltaPct": 1.98,
+      "avgOnTimeDeltaPct": 1.751,
+      "examples": [
+        {
+          "scenarioId": "SCN-001",
+          "goodsId": 20,
+          "goodsName": "深沟球轴承 6204-2RS",
+          "lowestPriceSupplier": {
+            "supplierId": 7,
+            "supplierName": "东莞市精工机械配件厂",
+            "unitPrice": 63.76,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 70.83,
+            "leadDays": 2,
+            "totalScore": 0.9366,
+            "scores": {
+              "price": 0.9002,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 11.09,
+          "leadDaysDelta": -4,
+          "qualityPassRateDeltaPct": -3.0,
+          "onTimeRateDeltaPct": -2.2
+        },
+        {
+          "scenarioId": "SCN-004",
+          "goodsId": 16,
+          "goodsName": "五层瓦楞纸箱 400*300*200",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 7.35,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.9,
+            "leadDays": 1,
+            "totalScore": 0.9631,
+            "scores": {
+              "price": 0.9304,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 7.48,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 1.58,
+          "onTimeRateDeltaPct": 2.67
+        },
+        {
+          "scenarioId": "SCN-005",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 27.11,
+            "leadDays": 10
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 38.13,
+            "leadDays": 5,
+            "totalScore": 0.8609,
+            "scores": {
+              "price": 0.711,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 40.65,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-006",
+          "goodsId": 6,
+          "goodsName": "电解电容 470μF/25V",
+          "lowestPriceSupplier": {
+            "supplierId": 3,
+            "supplierName": "深圳市华芯电子元器件有限公司",
+            "unitPrice": 1.65,
+            "leadDays": 12
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 1.69,
+            "leadDays": 4,
+            "totalScore": 0.967,
+            "scores": {
+              "price": 0.9763,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 2.42,
+          "leadDaysDelta": -8,
+          "qualityPassRateDeltaPct": -3.71,
+          "onTimeRateDeltaPct": 1.23
+        },
+        {
+          "scenarioId": "SCN-008",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 10,
+            "supplierName": "甬城日用百货批发部",
+            "unitPrice": 7.14,
+            "leadDays": 7
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.39,
+            "leadDays": 2,
+            "totalScore": 0.9774,
+            "scores": {
+              "price": 0.9662,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 3.5,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 13.81,
+          "onTimeRateDeltaPct": 16.0
+        },
+        {
+          "scenarioId": "SCN-009",
+          "goodsId": 18,
+          "goodsName": "PE缠绕膜 50cm*300m",
+          "lowestPriceSupplier": {
+            "supplierId": 8,
+            "supplierName": "蜀汉化工原料贸易有限公司",
+            "unitPrice": 24.15,
+            "leadDays": 5
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 32.51,
+            "leadDays": 3,
+            "totalScore": 0.888,
+            "scores": {
+              "price": 0.7428,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 34.62,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 9.14,
+          "onTimeRateDeltaPct": 13.5
+        },
+        {
+          "scenarioId": "SCN-011",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 26.92,
+            "leadDays": 8
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 31.69,
+            "leadDays": 3,
+            "totalScore": 0.9163,
+            "scores": {
+              "price": 0.8495,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 17.72,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-014",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 8,
+            "supplierName": "蜀汉化工原料贸易有限公司",
+            "unitPrice": 6.18,
+            "leadDays": 3
+          },
+          "selectedSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 6.23,
+            "leadDays": 1,
+            "totalScore": 0.9824,
+            "scores": {
+              "price": 0.992,
+              "delivery": 1.0,
+              "quality": 0.9526,
+              "fulfillment": 0.9269
+            }
+          },
+          "pricePremiumPct": 0.81,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 7.56,
+          "onTimeRateDeltaPct": 10.83
+        }
+      ]
+    },
+    "quality_first": {
+      "strategy": "multi_feature",
+      "profile": "quality_first",
+      "scenarios": 72,
+      "changedVsLowest": 43,
+      "changedRate": 0.5972,
+      "avgPricePremiumPct": 10.03,
+      "maxPricePremiumPct": 40.65,
+      "avgSelectedLeadDays": 3.625,
+      "avgLeadDaysDeltaVsLowest": -2.056,
+      "avgSelectedQualityPassRate": 0.933,
+      "avgSelectedOnTimeRate": 0.899,
+      "avgQualityDeltaPct": 2.241,
+      "avgOnTimeDeltaPct": 2.099,
+      "examples": [
+        {
+          "scenarioId": "SCN-001",
+          "goodsId": 20,
+          "goodsName": "深沟球轴承 6204-2RS",
+          "lowestPriceSupplier": {
+            "supplierId": 7,
+            "supplierName": "东莞市精工机械配件厂",
+            "unitPrice": 63.76,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 70.83,
+            "leadDays": 2,
+            "totalScore": 0.9197,
+            "scores": {
+              "price": 0.9002,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 11.09,
+          "leadDaysDelta": -4,
+          "qualityPassRateDeltaPct": -3.0,
+          "onTimeRateDeltaPct": -2.2
+        },
+        {
+          "scenarioId": "SCN-004",
+          "goodsId": 16,
+          "goodsName": "五层瓦楞纸箱 400*300*200",
+          "lowestPriceSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 7.35,
+            "leadDays": 6
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.9,
+            "leadDays": 1,
+            "totalScore": 0.9581,
+            "scores": {
+              "price": 0.9304,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 7.48,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 1.58,
+          "onTimeRateDeltaPct": 2.67
+        },
+        {
+          "scenarioId": "SCN-005",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 27.11,
+            "leadDays": 10
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 38.13,
+            "leadDays": 5,
+            "totalScore": 0.8534,
+            "scores": {
+              "price": 0.711,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 40.65,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-006",
+          "goodsId": 6,
+          "goodsName": "电解电容 470μF/25V",
+          "lowestPriceSupplier": {
+            "supplierId": 3,
+            "supplierName": "深圳市华芯电子元器件有限公司",
+            "unitPrice": 1.65,
+            "leadDays": 12
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 1.69,
+            "leadDays": 4,
+            "totalScore": 0.9463,
+            "scores": {
+              "price": 0.9763,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 2.42,
+          "leadDaysDelta": -8,
+          "qualityPassRateDeltaPct": -3.71,
+          "onTimeRateDeltaPct": 1.23
+        },
+        {
+          "scenarioId": "SCN-008",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 10,
+            "supplierName": "甬城日用百货批发部",
+            "unitPrice": 7.14,
+            "leadDays": 7
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 7.39,
+            "leadDays": 2,
+            "totalScore": 0.9707,
+            "scores": {
+              "price": 0.9662,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 3.5,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 13.81,
+          "onTimeRateDeltaPct": 16.0
+        },
+        {
+          "scenarioId": "SCN-009",
+          "goodsId": 18,
+          "goodsName": "PE缠绕膜 50cm*300m",
+          "lowestPriceSupplier": {
+            "supplierId": 8,
+            "supplierName": "蜀汉化工原料贸易有限公司",
+            "unitPrice": 24.15,
+            "leadDays": 5
+          },
+          "selectedSupplier": {
+            "supplierId": 6,
+            "supplierName": "杭州安稳包装材料有限公司",
+            "unitPrice": 32.51,
+            "leadDays": 3,
+            "totalScore": 0.8925,
+            "scores": {
+              "price": 0.7428,
+              "delivery": 1.0,
+              "quality": 0.969,
+              "fulfillment": 0.9558
+            }
+          },
+          "pricePremiumPct": 34.62,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 9.14,
+          "onTimeRateDeltaPct": 13.5
+        },
+        {
+          "scenarioId": "SCN-011",
+          "goodsId": 4,
+          "goodsName": "贴片电容 100nF 0603",
+          "lowestPriceSupplier": {
+            "supplierId": 4,
+            "supplierName": "京诚五金机电批发部",
+            "unitPrice": 26.92,
+            "leadDays": 8
+          },
+          "selectedSupplier": {
+            "supplierId": 9,
+            "supplierName": "江城汽车零部件供应商",
+            "unitPrice": 31.69,
+            "leadDays": 3,
+            "totalScore": 0.9019,
+            "scores": {
+              "price": 0.8495,
+              "delivery": 1.0,
+              "quality": 0.9187,
+              "fulfillment": 0.8874
+            }
+          },
+          "pricePremiumPct": 17.72,
+          "leadDaysDelta": -5,
+          "qualityPassRateDeltaPct": 4.5,
+          "onTimeRateDeltaPct": 4.79
+        },
+        {
+          "scenarioId": "SCN-014",
+          "goodsId": 19,
+          "goodsName": "封箱胶带 48mm*150m",
+          "lowestPriceSupplier": {
+            "supplierId": 8,
+            "supplierName": "蜀汉化工原料贸易有限公司",
+            "unitPrice": 6.18,
+            "leadDays": 3
+          },
+          "selectedSupplier": {
+            "supplierId": 2,
+            "supplierName": "广州塑胶原料有限公司",
+            "unitPrice": 6.23,
+            "leadDays": 1,
+            "totalScore": 0.9696,
+            "scores": {
+              "price": 0.992,
+              "delivery": 1.0,
+              "quality": 0.9526,
+              "fulfillment": 0.9269
+            }
+          },
+          "pricePremiumPct": 0.81,
+          "leadDaysDelta": -2,
+          "qualityPassRateDeltaPct": 7.56,
+          "onTimeRateDeltaPct": 10.83
+        }
+      ]
+    }
+  },
+  "seedInquiryCase": {
+    "description": "演示询价单 XJ202612300001 的深沟球轴承 6204-2RS（200 个）两家报价",
+    "lowestPrice": {
+      "strategy": "lowest_price",
+      "profile": null,
+      "weights": null,
+      "normalization": null,
+      "lowestPriceSupplierId": 7,
+      "lowestPrice": 62.5,
+      "highestPrice": 65.0,
+      "priceSpread": 2.5,
+      "recommendedSupplierId": 7,
+      "recommendedPrice": 62.5,
+      "pricePremiumPctVsLowest": 0.0,
+      "quotes": [
+        {
+          "quoteId": 2,
+          "supplierId": 7,
+          "supplierName": "东莞市精工机械配件厂",
+          "unitPrice": 62.5,
+          "leadDays": 5,
+          "rank": 1,
+          "isRecommended": true
+        },
+        {
+          "quoteId": 1,
+          "supplierId": 4,
+          "supplierName": "京诚五金机电批发部",
+          "unitPrice": 65.0,
+          "leadDays": 3,
+          "rank": 2,
+          "isRecommended": false
+        }
+      ]
+    },
+    "multiFeature": {
+      "strategy": "multi_feature",
+      "profile": "balanced",
+      "weights": {
+        "price": 0.55,
+        "delivery": 0.2,
+        "quality": 0.15,
+        "fulfillment": 0.1
+      },
+      "normalization": {
+        "price": "priceScore = min_price / quote_price，截断到 (0, 1]；价格相同均为 1.0；对报价倍数变化稳定、不受极端高价拉偏",
+        "delivery": "(max_lead_days - lead_days) / (max_lead_days - min_lead_days)；组内交期相同时均为 1.0；仅用于同一物料行内比较",
+        "quality": "(batches_passed + 5 × 0.90) / (batches_total + 5)；小样本向 0.90 先验收缩，无历史时取 0.90",
+        "fulfillment": "0.8 × [(on_time_orders + 5 × 0.85) / (orders_total + 5)] + 0.2 × max(0, 1 - avg_delay_days / 15)；无历史时取 0.85",
+        "total": "totalScore = Σ(weight_i × score_i)，权重非负且和为 1；按 totalScore 降序，平局依次按报价低、交期短、quoteId 小"
+      },
+      "lowestPriceSupplierId": 7,
+      "lowestPrice": 62.5,
+      "highestPrice": 65.0,
+      "priceSpread": 2.5,
+      "recommendedSupplierId": 4,
+      "recommendedPrice": 65.0,
+      "pricePremiumPctVsLowest": 4.0,
+      "quotes": [
+        {
+          "quoteId": 1,
+          "supplierId": 4,
+          "supplierName": "京诚五金机电批发部",
+          "unitPrice": 65.0,
+          "leadDays": 3,
+          "scores": {
+            "price": 0.9615,
+            "delivery": 1.0,
+            "quality": 0.8778,
+            "fulfillment": 0.8467
+          },
+          "weightedContributions": {
+            "price": 0.5288,
+            "delivery": 0.2,
+            "quality": 0.1317,
+            "fulfillment": 0.0847
+          },
+          "totalScore": 0.9452,
+          "totalScore100": 94.52,
+          "pricePremiumPctVsLowest": 4.0,
+          "history": {
+            "hasHistory": true,
+            "qualityPassRate": 0.875,
+            "onTimeRate": 0.8444,
+            "avgDelayDays": 2.2,
+            "batchesTotal": 40,
+            "ordersTotal": 45
+          },
+          "rank": 1,
+          "isRecommended": true
+        },
+        {
+          "quoteId": 2,
+          "supplierId": 7,
+          "supplierName": "东莞市精工机械配件厂",
+          "unitPrice": 62.5,
+          "leadDays": 5,
+          "scores": {
+            "price": 1.0,
+            "delivery": 0.0,
+            "quality": 0.9462,
+            "fulfillment": 0.908
+          },
+          "weightedContributions": {
+            "price": 0.55,
+            "delivery": 0.0,
+            "quality": 0.1419,
+            "fulfillment": 0.0908
+          },
+          "totalScore": 0.7827,
+          "totalScore100": 78.27,
+          "pricePremiumPctVsLowest": 0.0,
+          "history": {
+            "hasHistory": true,
+            "qualityPassRate": 0.95,
+            "onTimeRate": 0.9143,
+            "avgDelayDays": 1.5,
+            "batchesTotal": 60,
+            "ordersTotal": 70
+          },
+          "rank": 2,
+          "isRecommended": false
+        }
+      ]
+    }
+  },
+  "scenarioPreview": [
+    {
+      "scenarioId": "SCN-001",
+      "goodsId": 20,
+      "goodsName": "深沟球轴承 6204-2RS",
+      "qty": 200,
+      "quotes": [
+        {
+          "quoteId": 7,
+          "supplierId": 7,
+          "supplierName": "东莞市精工机械配件厂",
+          "unitPrice": 63.76,
+          "leadDays": 6
+        },
+        {
+          "quoteId": 9,
+          "supplierId": 9,
+          "supplierName": "江城汽车零部件供应商",
+          "unitPrice": 70.83,
+          "leadDays": 2
+        },
+        {
+          "quoteId": 1,
+          "supplierId": 1,
+          "supplierName": "华东钢铁贸易有限公司",
+          "unitPrice": 67.19,
+          "leadDays": 5
+        }
+      ]
+    },
+    {
+      "scenarioId": "SCN-002",
+      "goodsId": 19,
+      "goodsName": "封箱胶带 48mm*150m",
+      "qty": 500,
+      "quotes": [
+        {
+          "quoteId": 12,
+          "supplierId": 2,
+          "supplierName": "广州塑胶原料有限公司",
+          "unitPrice": 6.75,
+          "leadDays": 5
+        },
+        {
+          "quoteId": 20,
+          "supplierId": 10,
+          "supplierName": "甬城日用百货批发部",
+          "unitPrice": 7.38,
+          "leadDays": 7
+        },
+        {
+          "quoteId": 14,
+          "supplierId": 4,
+          "supplierName": "京诚五金机电批发部",
+          "unitPrice": 6.62,
+          "leadDays": 1
+        }
+      ]
+    },
+    {
+      "scenarioId": "SCN-003",
+      "goodsId": 18,
+      "goodsName": "PE缠绕膜 50cm*300m",
+      "qty": 120,
+      "quotes": [
+        {
+          "quoteId": 22,
+          "supplierId": 2,
+          "supplierName": "广州塑胶原料有限公司",
+          "unitPrice": 25.31,
+          "leadDays": 1
+        },
+        {
+          "quoteId": 26,
+          "supplierId": 6,
+          "supplierName": "杭州安稳包装材料有限公司",
+          "unitPrice": 28.38,
+          "leadDays": 3
+        },
+        {
+          "quoteId": 30,
+          "supplierId": 10,
+          "supplierName": "甬城日用百货批发部",
+          "unitPrice": 33.31,
+          "leadDays": 6
+        }
+      ]
+    }
+  ]
+}

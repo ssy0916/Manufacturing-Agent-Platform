@@ -1,0 +1,5241 @@
+{
+  "name": "inquiry_eval_100_v1",
+  "version": "1.0.0",
+  "seed": 20261231,
+  "generatedBy": "ai_algo.dataset_builder",
+  "provenance": "synthetic-curated：按人工标注规范合成并经规则校验的 100 份询价单，非真实客户数据；真实人工标注集可按同一结构替换后直接重跑评测。",
+  "labelingGuideline": {
+    "unitOfAnalysis": "询价单明细行（item）；字段为 material / spec / qty / unit / goodsId",
+    "material": "gold 的 material 为客户原文去 OCR 噪声后的规范写法；目录物料的目录主数据名称记录在 canonicalMaterial，评测同时接受目录别名/主数据名称",
+    "spec": "gold 的 spec 为原文规格；目录主数据完整规格记录在 canonicalSpec，RAG 规范化后命中 canonicalSpec 视为规格正确",
+    "qty": "统一为正整数（评测数据不含小数数量）；OCR 混淆字符按人工判读还原",
+    "unit": "目录内按 goods.unit 规范化；PCS 等统一映射为“个”；原文缺失时仍标注规范单位并标记 missingUnit=true",
+    "goodsId": "目录内填 goods.goods_id；目录外与不确定项必须为 null，禁止强行匹配",
+    "difficulty": "standard=清晰目录物料；ocr_noise=施加可复现 OCR 噪声；hard=别名/歧义/缺规格或缺单位/目录外长尾",
+    "review": "双人标注 + 第三人仲裁；分歧项记录在 adjudication 字段（本合成集由规则校验代替人工仲裁）"
+  },
+  "catalog": [
+    {
+      "goodsId": 1,
+      "name": "快充充电器 20W 黑色",
+      "spec": "20W/USB-C/黑色",
+      "unit": "个",
+      "aliases": [
+        "PD快充头",
+        "充电头",
+        "快充充电器",
+        "快充充电器 20W 黑色"
+      ]
+    },
+    {
+      "goodsId": 2,
+      "name": "USB-C 编织数据线 1米",
+      "spec": "1米/60W/尼龙编织",
+      "unit": "条",
+      "aliases": [
+        "Type-C数据线",
+        "USB-C 编织数据线 1米",
+        "USB-C数据线",
+        "编织数据线"
+      ]
+    },
+    {
+      "goodsId": 3,
+      "name": "磨砂保护壳 iPhone 15",
+      "spec": "磨砂/黑色/全包",
+      "unit": "个",
+      "aliases": [
+        "手机壳 iPhone 15",
+        "磨砂保护壳",
+        "磨砂保护壳 iPhone 15"
+      ]
+    },
+    {
+      "goodsId": 4,
+      "name": "贴片电容 100nF 0603",
+      "spec": "0603/50V/±10%",
+      "unit": "盒",
+      "aliases": [
+        "0603电容",
+        "贴片电容",
+        "贴片电容 100nF 0603"
+      ]
+    },
+    {
+      "goodsId": 5,
+      "name": "贴片电阻 10KΩ 0805",
+      "spec": "0805/1%精度",
+      "unit": "卷",
+      "aliases": [
+        "0805电阻",
+        "贴片电阻",
+        "贴片电阻 10KΩ 0805"
+      ]
+    },
+    {
+      "goodsId": 6,
+      "name": "电解电容 470μF/25V",
+      "spec": "6.3x11mm/25V",
+      "unit": "个",
+      "aliases": [
+        "电解电容",
+        "电解电容 470μF/25V"
+      ]
+    },
+    {
+      "goodsId": 7,
+      "name": "无线蓝牙耳机 Pro",
+      "spec": "白色/蓝牙5.3",
+      "unit": "副",
+      "aliases": [
+        "无线蓝牙耳机",
+        "无线蓝牙耳机 Pro",
+        "蓝牙耳机 Pro"
+      ]
+    },
+    {
+      "goodsId": 8,
+      "name": "智能手环 6",
+      "spec": "黑色/1.47英寸",
+      "unit": "个",
+      "aliases": [
+        "手环 6",
+        "智能手环",
+        "智能手环 6"
+      ]
+    },
+    {
+      "goodsId": 9,
+      "name": "纯棉梭织面料 32S",
+      "spec": "32S/幅宽130cm/180g",
+      "unit": "米",
+      "aliases": [
+        "纯棉梭织面料",
+        "纯棉梭织面料 32S",
+        "纯棉面料"
+      ]
+    },
+    {
+      "goodsId": 10,
+      "name": "涤塔夫四面弹面料",
+      "spec": "190T/幅宽150cm",
+      "unit": "米",
+      "aliases": [
+        "四面弹面料",
+        "涤塔夫四面弹面料",
+        "涤塔夫面料"
+      ]
+    },
+    {
+      "goodsId": 11,
+      "name": "涤纶针织罗纹布",
+      "spec": "CJ40D/180g",
+      "unit": "千克",
+      "aliases": [
+        "涤纶罗纹布",
+        "涤纶针织罗纹布",
+        "针织罗纹布"
+      ]
+    },
+    {
+      "goodsId": 12,
+      "name": "三线卫衣布 380g",
+      "spec": "380g/㎡/全棉",
+      "unit": "千克",
+      "aliases": [
+        "三线卫衣布",
+        "三线卫衣布 380g",
+        "卫衣布"
+      ]
+    },
+    {
+      "goodsId": 13,
+      "name": "每日坚果混合装 750g",
+      "spec": "750g/30袋装",
+      "unit": "盒",
+      "aliases": [
+        "坚果混合装",
+        "每日坚果",
+        "每日坚果混合装 750g"
+      ]
+    },
+    {
+      "goodsId": 14,
+      "name": "苏打饼干 380g",
+      "spec": "380g/整箱",
+      "unit": "盒",
+      "aliases": [
+        "苏打饼干",
+        "苏打饼干 380g"
+      ]
+    },
+    {
+      "goodsId": 15,
+      "name": "矿泉水 550ml*24瓶",
+      "spec": "550ml/24瓶装",
+      "unit": "箱",
+      "aliases": [
+        "矿泉水",
+        "矿泉水 550ml",
+        "矿泉水 550ml*24瓶"
+      ]
+    },
+    {
+      "goodsId": 16,
+      "name": "五层瓦楞纸箱 400*300*200",
+      "spec": "400*300*200mm/五层AA",
+      "unit": "个",
+      "aliases": [
+        "五层瓦楞纸箱",
+        "五层瓦楞纸箱 400*300*200",
+        "瓦楞纸箱"
+      ]
+    },
+    {
+      "goodsId": 17,
+      "name": "三层快递纸箱 250*180*100",
+      "spec": "250*180*100mm/三层",
+      "unit": "个",
+      "aliases": [
+        "三层快递纸箱",
+        "三层快递纸箱 250*180*100",
+        "快递纸箱"
+      ]
+    },
+    {
+      "goodsId": 18,
+      "name": "PE缠绕膜 50cm*300m",
+      "spec": "50cm*300m/2.5kg",
+      "unit": "卷",
+      "aliases": [
+        "PE缠绕膜",
+        "PE缠绕膜 50cm*300m",
+        "PE膜",
+        "缠绕膜"
+      ]
+    },
+    {
+      "goodsId": 19,
+      "name": "封箱胶带 48mm*150m",
+      "spec": "48mm*150m/透明",
+      "unit": "卷",
+      "aliases": [
+        "封箱胶带",
+        "封箱胶带 48mm*150m",
+        "透明胶带"
+      ]
+    },
+    {
+      "goodsId": 20,
+      "name": "深沟球轴承 6204-2RS",
+      "spec": "6204-2RS/铬钢/双面密封",
+      "unit": "个",
+      "aliases": [
+        "6204轴承",
+        "深沟球轴承",
+        "深沟球轴承 6204-2RS",
+        "轴承 6204"
+      ]
+    },
+    {
+      "goodsId": 21,
+      "name": "电动角磨机 850W",
+      "spec": "850W/100mm",
+      "unit": "台",
+      "aliases": [
+        "电动角磨机",
+        "电动角磨机 850W",
+        "角磨机"
+      ]
+    }
+  ],
+  "statistics": {
+    "documents": 100,
+    "items": 294,
+    "catalogItems": 277,
+    "longTailItems": 17,
+    "byDifficulty": {
+      "standard": 60,
+      "ocr_noise": 25,
+      "hard": 15
+    },
+    "bySourceType": {
+      "text": 70,
+      "pdf": 15,
+      "image": 15
+    }
+  },
+  "documents": [
+    {
+      "id": "INQ-001",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "快充充电器 20W 24\n磨砂保护壳 24个\n无线蓝牙耳机 蓝牙5.3 5副\n轴承 6204 6204-2RS 500个\n电动角磨机 850W 60台",
+      "ocrText": "快充充电器 20W 24\n磨砂保护壳 24个\n无线蓝牙耳机 蓝牙5.3 5副\n轴承 6204 6204-2RS 500个\n电动角磨机 850W 60台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "无线蓝牙耳机",
+            "spec": "蓝牙5.3",
+            "qty": 5,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3"
+          },
+          {
+            "line": 4,
+            "material": "轴承 6204",
+            "spec": "6204-2RS",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 5,
+            "material": "电动角磨机",
+            "spec": "850W",
+            "qty": 60,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-002",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "五层瓦楞纸箱 400*300*200 12个\n快充充电器 20W 12\n坚果混合装 750g 30袋 30盒\n涤纶罗纹布 CJ40D 180g 20千克\n矿泉水 550ml 24瓶 24箱",
+      "ocrText": "五层瓦楞纸箱 400*300*200 12个\n快充充电器 20W 12\n坚果混合装 750g 30袋 30盒\n涤纶罗纹布 CJ40D 180g 20千克\n矿泉水 550ml 24瓶 24箱",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 12,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 12,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          },
+          {
+            "line": 3,
+            "material": "坚果混合装",
+            "spec": "750g 30袋",
+            "qty": 30,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 4,
+            "material": "涤纶罗纹布",
+            "spec": "CJ40D 180g",
+            "qty": 20,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 5,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 24,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-003",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "封箱胶带 48mm*150m 24卷\n磨砂保护壳 300个\n瓦楞纸箱 400×300×200 五层 5个\n0805电阻 10K 1% 50卷\n充电头 20W USB-C 100个",
+      "ocrText": "封箱胶带 48mm*150m 24卷\n磨砂保护壳 300个\n瓦楞纸箱 400×300×200 五层 5个\n0805电阻 10K 1% 50卷\n充电头 20W USB-C 100个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "封箱胶带",
+            "spec": "48mm*150m",
+            "qty": 24,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 300,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "瓦楞纸箱",
+            "spec": "400×300×200 五层",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 4,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 50,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 5,
+            "material": "充电头",
+            "spec": "20W USB-C",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-004",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 涤塔夫四面弹面料 | 190T 150cm | 300 | 米\n2 | 缠绕膜 | 50cm×300m | 10 | 卷\n3 | 电动角磨机 | 850W | 300 | 台",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 涤塔夫四面弹面料 | 190T 150cm | 300 | 米\n2 | 缠绕膜 | 50cm×300m | 10 | 卷\n3 | 电动角磨机 | 850W | 300 | 台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 300,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 2,
+            "material": "缠绕膜",
+            "spec": "50cm×300m",
+            "qty": 10,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 3,
+            "material": "电动角磨机",
+            "spec": "850W",
+            "qty": 300,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-005",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | PD快充头 | 20W | 30 | 个\n2 | 角磨机 | 850W 100mm | 50 | 台\n3 | 矿泉水 | 550ml 24瓶 | 200 | 箱\n4 | 电解电容 | 470μF 25V | 20 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | PD快充头 | 20W | 30 | 个\n2 | 角磨机 | 850W 100mm | 50 | 台\n3 | 矿泉水 | 550ml 24瓶 | 200 | 箱\n4 | 电解电容 | 470μF 25V | 20 | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "PD快充头",
+            "spec": "20W",
+            "qty": 30,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          },
+          {
+            "line": 2,
+            "material": "角磨机",
+            "spec": "850W 100mm",
+            "qty": 50,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          },
+          {
+            "line": 3,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 200,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 4,
+            "material": "电解电容",
+            "spec": "470μF 25V",
+            "qty": 20,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-006",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "PD快充头 20W 60个\nType-C数据线 1米 60W 200\n坚果混合装 750g 30袋 5盒",
+      "ocrText": "PD快充头 20W 60个\nType-C数据线 1米 60W 200\n坚果混合装 750g 30袋 5盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "PD快充头",
+            "spec": "20W",
+            "qty": 60,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          },
+          {
+            "line": 2,
+            "material": "Type-C数据线",
+            "spec": "1米 60W",
+            "qty": 200,
+            "unit": "条",
+            "goodsId": 2,
+            "canonicalMaterial": "USB-C 编织数据线 1米",
+            "canonicalSpec": "1米/60W/尼龙编织",
+            "missingUnit": true
+          },
+          {
+            "line": 3,
+            "material": "坚果混合装",
+            "spec": "750g 30袋",
+            "qty": 5,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-007",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "x_qty",
+      "cleanText": "贴片电容 100nF 0603 50V x 24盒\nUSB-C数据线 1米 60W x 10条\n三线卫衣布 380g 全棉 x 12千克",
+      "ocrText": "贴片电容 100nF 0603 50V x 24盒\nUSB-C数据线 1米 60W x 10条\n三线卫衣布 380g 全棉 x 12千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "贴片电容",
+            "spec": "100nF 0603 50V",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 2,
+            "material": "USB-C数据线",
+            "spec": "1米 60W",
+            "qty": 10,
+            "unit": "条",
+            "goodsId": 2,
+            "canonicalMaterial": "USB-C 编织数据线 1米",
+            "canonicalSpec": "1米/60W/尼龙编织"
+          },
+          {
+            "line": 3,
+            "material": "三线卫衣布",
+            "spec": "380g 全棉",
+            "qty": 12,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-008",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t矿泉水 550ml\t24瓶\t5\t箱\n2\t轴承 6204\t6204-2RS\t40\t个\n3\t纯棉梭织面料\t32S\t24\t米",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t矿泉水 550ml\t24瓶\t5\t箱\n2\t轴承 6204\t6204-2RS\t40\t个\n3\t纯棉梭织面料\t32S\t24\t米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 5,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 2,
+            "material": "轴承 6204",
+            "spec": "6204-2RS",
+            "qty": 40,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 3,
+            "material": "纯棉梭织面料",
+            "spec": "32S",
+            "qty": 24,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-009",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "苏打饼干 380g 12盒",
+      "ocrText": "苏打饼干 380g 12盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "苏打饼干 380g",
+            "spec": "",
+            "qty": 12,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-010",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "纯棉梭织面料 32S 180g 500米\n0805电阻 10K 1% 24卷",
+      "ocrText": "纯棉梭织面料 32S 180g 500米\n0805电阻 10K 1% 24卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 500,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 2,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 24,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-011",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "苏打饼干 380g 30盒\n封箱胶带 48mm*150m 20卷",
+      "ocrText": "苏打饼干 380g 30盒\n封箱胶带 48mm*150m 20卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "苏打饼干 380g",
+            "spec": "",
+            "qty": 30,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱",
+            "missingSpec": true
+          },
+          {
+            "line": 2,
+            "material": "封箱胶带",
+            "spec": "48mm*150m",
+            "qty": 20,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-012",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "角磨机 850W 100mm 10台\n每日坚果 750g/30袋 500盒\n手机壳 iPhone 15 磨砂 200个\nPE膜 50cm 300m 300卷\n6204轴承 6204-2RS 30个",
+      "ocrText": "角磨机 850W 100mm 10台\n每日坚果 750g/30袋 500盒\n手机壳 iPhone 15 磨砂 200个\nPE膜 50cm 300m 300卷\n6204轴承 6204-2RS 30个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "角磨机",
+            "spec": "850W 100mm",
+            "qty": 10,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          },
+          {
+            "line": 2,
+            "material": "每日坚果",
+            "spec": "750g/30袋",
+            "qty": 500,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 3,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 200,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 4,
+            "material": "PE膜",
+            "spec": "50cm 300m",
+            "qty": 300,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 5,
+            "material": "6204轴承",
+            "spec": "6204-2RS",
+            "qty": 30,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-013",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "手机壳 iPhone 15 磨砂 500个\n无线蓝牙耳机 Pro 24副\n每日坚果 750g 24盒",
+      "ocrText": "手机壳 iPhone 15 磨砂 500个\n无线蓝牙耳机 Pro 24副\n每日坚果 750g 24盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 2,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 24,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-014",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\tType-C数据线\t1米\t30\t条\n2\t快充充电器\t20W\t24\t-\n3\t矿泉水\t550ml 24瓶\t20\t箱\n4\t缠绕膜\t50cm×300m\t60\t卷",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\tType-C数据线\t1米\t30\t条\n2\t快充充电器\t20W\t24\t-\n3\t矿泉水\t550ml 24瓶\t20\t箱\n4\t缠绕膜\t50cm×300m\t60\t卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "Type-C数据线",
+            "spec": "1米",
+            "qty": 30,
+            "unit": "条",
+            "goodsId": 2,
+            "canonicalMaterial": "USB-C 编织数据线 1米",
+            "canonicalSpec": "1米/60W/尼龙编织"
+          },
+          {
+            "line": 2,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          },
+          {
+            "line": 3,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 20,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 4,
+            "material": "缠绕膜",
+            "spec": "50cm×300m",
+            "qty": 60,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-015",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "无线蓝牙耳机 Pro 30副\n磨砂保护壳 300个",
+      "ocrText": "无线蓝牙耳机 Pro 30副\n磨砂保护壳 300个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 30,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 300,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-016",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\tPE缠绕膜\t50cm*300m\t12\t卷\n2\t手机壳 iPhone 15\t磨砂\t200\t个\n3\t贴片电容\t100nF 0603\t120\t盒",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\tPE缠绕膜\t50cm*300m\t12\t卷\n2\t手机壳 iPhone 15\t磨砂\t200\t个\n3\t贴片电容\t100nF 0603\t120\t盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "PE缠绕膜",
+            "spec": "50cm*300m",
+            "qty": 12,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 2,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 200,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 3,
+            "material": "贴片电容",
+            "spec": "100nF 0603",
+            "qty": 120,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-017",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "四面弹面料 190T 80米\n五层瓦楞纸箱 400x300x200 500个\n角磨机 850W 100mm 30台\n贴片电容 100nF 0603 50V 24盒",
+      "ocrText": "四面弹面料 190T 80米\n五层瓦楞纸箱 400x300x200 500个\n角磨机 850W 100mm 30台\n贴片电容 100nF 0603 50V 24盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "四面弹面料",
+            "spec": "190T",
+            "qty": 80,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 2,
+            "material": "五层瓦楞纸箱",
+            "spec": "400x300x200",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 3,
+            "material": "角磨机",
+            "spec": "850W 100mm",
+            "qty": 30,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          },
+          {
+            "line": 4,
+            "material": "贴片电容",
+            "spec": "100nF 0603 50V",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-018",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "Type-C数据线 1米 200条\n透明胶带 48mm×150m 80卷\n0603电容 100nF 50盒",
+      "ocrText": "Type-C数据线 1米 200条\n透明胶带 48mm×150m 80卷\n0603电容 100nF 50盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "Type-C数据线",
+            "spec": "1米",
+            "qty": 200,
+            "unit": "条",
+            "goodsId": 2,
+            "canonicalMaterial": "USB-C 编织数据线 1米",
+            "canonicalSpec": "1米/60W/尼龙编织"
+          },
+          {
+            "line": 2,
+            "material": "透明胶带",
+            "spec": "48mm×150m",
+            "qty": 80,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 3,
+            "material": "0603电容",
+            "spec": "100nF",
+            "qty": 50,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-019",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t快递纸箱\t250×180×100\t24\t个\n2\t矿泉水\t550ml 24瓶\t30\t箱",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t快递纸箱\t250×180×100\t24\t个\n2\t矿泉水\t550ml 24瓶\t30\t箱",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "快递纸箱",
+            "spec": "250×180×100",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 30,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-020",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250x180x100 | 50 | 个\n2 | 缠绕膜 | 50cm×300m | 24 | 卷\n3 | 封箱胶带 | 48mm*150m | 100 | 卷\n4 | 无线蓝牙耳机 | 蓝牙5.3 | 300 | 副\n5 | 矿泉水 | 550ml*24瓶 | 40 | 箱",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250x180x100 | 50 | 个\n2 | 缠绕膜 | 50cm×300m | 24 | 卷\n3 | 封箱胶带 | 48mm*150m | 100 | 卷\n4 | 无线蓝牙耳机 | 蓝牙5.3 | 300 | 副\n5 | 矿泉水 | 550ml*24瓶 | 40 | 箱",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250x180x100",
+            "qty": 50,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "缠绕膜",
+            "spec": "50cm×300m",
+            "qty": 24,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 3,
+            "material": "封箱胶带",
+            "spec": "48mm*150m",
+            "qty": 100,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 4,
+            "material": "无线蓝牙耳机",
+            "spec": "蓝牙5.3",
+            "qty": 300,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3"
+          },
+          {
+            "line": 5,
+            "material": "矿泉水",
+            "spec": "550ml*24瓶",
+            "qty": 40,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-021",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\tPE缠绕膜\t50cm*300m\t40\t卷\n2\t涤纶罗纹布\tCJ40D 180g\t20\t千克\n3\t五层瓦楞纸箱\t400x300x200\t12\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\tPE缠绕膜\t50cm*300m\t40\t卷\n2\t涤纶罗纹布\tCJ40D 180g\t20\t千克\n3\t五层瓦楞纸箱\t400x300x200\t12\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "PE缠绕膜",
+            "spec": "50cm*300m",
+            "qty": 40,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 2,
+            "material": "涤纶罗纹布",
+            "spec": "CJ40D 180g",
+            "qty": 20,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 3,
+            "material": "五层瓦楞纸箱",
+            "spec": "400x300x200",
+            "qty": 12,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-022",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "纯棉梭织面料 32S 50米\n涤纶针织罗纹布 CJ40D 180g 60千克\nType-C数据线 1米 24条\n五层瓦楞纸箱 400x300x200 30个\n轴承 6204 6204-2RS 100个",
+      "ocrText": "纯棉梭织面料 32S 50米\n涤纶针织罗纹布 CJ40D 180g 60千克\nType-C数据线 1米 24条\n五层瓦楞纸箱 400x300x200 30个\n轴承 6204 6204-2RS 100个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "纯棉梭织面料",
+            "spec": "32S",
+            "qty": 50,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 2,
+            "material": "涤纶针织罗纹布",
+            "spec": "CJ40D 180g",
+            "qty": 60,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 3,
+            "material": "Type-C数据线",
+            "spec": "1米",
+            "qty": 24,
+            "unit": "条",
+            "goodsId": 2,
+            "canonicalMaterial": "USB-C 编织数据线 1米",
+            "canonicalSpec": "1米/60W/尼龙编织"
+          },
+          {
+            "line": 4,
+            "material": "五层瓦楞纸箱",
+            "spec": "400x300x200",
+            "qty": 30,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 5,
+            "material": "轴承 6204",
+            "spec": "6204-2RS",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-023",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "0603电容 100nF 100盒\n无线蓝牙耳机 Pro 200副\n坚果混合装 750g 30袋 30盒\n涤塔夫四面弹面料 190T 150cm 30米\n智能手环 6 黑色 10个",
+      "ocrText": "0603电容 100nF 100盒\n无线蓝牙耳机 Pro 200副\n坚果混合装 750g 30袋 30盒\n涤塔夫四面弹面料 190T 150cm 30米\n智能手环 6 黑色 10个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "0603电容",
+            "spec": "100nF",
+            "qty": 100,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 2,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 200,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "坚果混合装",
+            "spec": "750g 30袋",
+            "qty": 30,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 4,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 30,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 5,
+            "material": "智能手环 6",
+            "spec": "黑色",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-024",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "numbered",
+      "cleanText": "1. 轴承 6204 6204-2RS 10个\n2. 0805电阻 10K 1% 60卷",
+      "ocrText": "1. 轴承 6204 6204-2RS 10个\n2. 0805电阻 10K 1% 60卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "轴承 6204",
+            "spec": "6204-2RS",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 2,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 60,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-025",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "pipe_line",
+      "cleanText": "1 | 手环 6 | 1.47英寸 | 40 | 个\n2 | 0603电容 | 100nF | 20 | 盒",
+      "ocrText": "1 | 手环 6 | 1.47英寸 | 40 | 个\n2 | 0603电容 | 100nF | 20 | 盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "手环 6",
+            "spec": "1.47英寸",
+            "qty": 40,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 2,
+            "material": "0603电容",
+            "spec": "100nF",
+            "qty": 20,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-026",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 每日坚果 | 750g | 100 | 盒\n2 | 纯棉梭织面料 | 32S | 5 | 米\n3 | 无线蓝牙耳机 | 蓝牙5.3 | 80 | 副",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 每日坚果 | 750g | 100 | 盒\n2 | 纯棉梭织面料 | 32S | 5 | 米\n3 | 无线蓝牙耳机 | 蓝牙5.3 | 80 | 副",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 100,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 2,
+            "material": "纯棉梭织面料",
+            "spec": "32S",
+            "qty": 5,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 3,
+            "material": "无线蓝牙耳机",
+            "spec": "蓝牙5.3",
+            "qty": 80,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-027",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "numbered",
+      "cleanText": "1. 针织罗纹布 180g 300千克\n2. 矿泉水 550ml 24瓶 500箱\n3. 0805电阻 10K 1% 30卷",
+      "ocrText": "1. 针织罗纹布 180g 300千克\n2. 矿泉水 550ml 24瓶 500箱\n3. 0805电阻 10K 1% 30卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "针织罗纹布",
+            "spec": "180g",
+            "qty": 300,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 2,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 500,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 3,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 30,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-028",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t卫衣布\t全棉 380g\t50\t千克\n2\t电解电容\t25V 470μF\t5\t个\n3\t智能手环\t6 黑色\t20\t个\n4\t涤纶针织罗纹布\tCJ40D 180g\t60\t千克\n5\t角磨机\t850W 100mm\t120\t台",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t卫衣布\t全棉 380g\t50\t千克\n2\t电解电容\t25V 470μF\t5\t个\n3\t智能手环\t6 黑色\t20\t个\n4\t涤纶针织罗纹布\tCJ40D 180g\t60\t千克\n5\t角磨机\t850W 100mm\t120\t台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 50,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          },
+          {
+            "line": 2,
+            "material": "电解电容",
+            "spec": "25V 470μF",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          },
+          {
+            "line": 3,
+            "material": "智能手环",
+            "spec": "6 黑色",
+            "qty": 20,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 4,
+            "material": "涤纶针织罗纹布",
+            "spec": "CJ40D 180g",
+            "qty": 60,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 5,
+            "material": "角磨机",
+            "spec": "850W 100mm",
+            "qty": 120,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-029",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t苏打饼干 380g\t-\t100\t盒\n2\t矿泉水 550ml\t24瓶\t120\t箱\n3\t贴片电容\t100nF 0603 50V\t30\t盒",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t苏打饼干 380g\t-\t100\t盒\n2\t矿泉水 550ml\t24瓶\t120\t箱\n3\t贴片电容\t100nF 0603 50V\t30\t盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "苏打饼干 380g",
+            "spec": "",
+            "qty": 100,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱",
+            "missingSpec": true
+          },
+          {
+            "line": 2,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 120,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 3,
+            "material": "贴片电容",
+            "spec": "100nF 0603 50V",
+            "qty": 30,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-030",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "电解电容 470uF/25V 5个\n每日坚果 750g 100盒\n无线蓝牙耳机 Pro 60副",
+      "ocrText": "电解电容 470uF/25V 5个\n每日坚果 750g 100盒\n无线蓝牙耳机 Pro 60副",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "电解电容",
+            "spec": "470uF/25V",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          },
+          {
+            "line": 2,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 100,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 3,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 60,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-031",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "五层瓦楞纸箱 400x300x200 5个\n卫衣布 全棉 380g 24千克\n针织罗纹布 180g 20千克\n磨砂保护壳 200个",
+      "ocrText": "五层瓦楞纸箱 400x300x200 5个\n卫衣布 全棉 380g 24千克\n针织罗纹布 180g 20千克\n磨砂保护壳 200个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400x300x200",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 24,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          },
+          {
+            "line": 3,
+            "material": "针织罗纹布",
+            "spec": "180g",
+            "qty": 20,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 4,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 200,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-032",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "快递纸箱 250×180×100 120个\n深沟球轴承 6204 24个\n涤塔夫面料 190T 150cm 120米\n纯棉梭织面料 32S 200米",
+      "ocrText": "快递纸箱 250×180×100 120个\n深沟球轴承 6204 24个\n涤塔夫面料 190T 150cm 120米\n纯棉梭织面料 32S 200米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "快递纸箱",
+            "spec": "250×180×100",
+            "qty": 120,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "深沟球轴承",
+            "spec": "6204",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 3,
+            "material": "涤塔夫面料",
+            "spec": "190T 150cm",
+            "qty": 120,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 4,
+            "material": "纯棉梭织面料",
+            "spec": "32S",
+            "qty": 200,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-033",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250*180*100 | 20 | 个\n2 | 无线蓝牙耳机 Pro | - | 100 | 副\n3 | 手机壳 iPhone 15 | 磨砂 | 10 | 个\n4 | PE缠绕膜 | 50cm*300m | 20 | 卷\n5 | 深沟球轴承 | 6204-2RS | 30 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250*180*100 | 20 | 个\n2 | 无线蓝牙耳机 Pro | - | 100 | 副\n3 | 手机壳 iPhone 15 | 磨砂 | 10 | 个\n4 | PE缠绕膜 | 50cm*300m | 20 | 卷\n5 | 深沟球轴承 | 6204-2RS | 30 | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250*180*100",
+            "qty": 20,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 100,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 4,
+            "material": "PE缠绕膜",
+            "spec": "50cm*300m",
+            "qty": 20,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 5,
+            "material": "深沟球轴承",
+            "spec": "6204-2RS",
+            "qty": 30,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-034",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t贴片电阻\t10KΩ 0805\t60\t卷\n2\t每日坚果\t750g\t24\t盒",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t贴片电阻\t10KΩ 0805\t60\t卷\n2\t每日坚果\t750g\t24\t盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "贴片电阻",
+            "spec": "10KΩ 0805",
+            "qty": 60,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 2,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-035",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "矿泉水 550ml 24瓶 50箱",
+      "ocrText": "矿泉水 550ml 24瓶 50箱",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 50,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-036",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "电解电容 470uF/25V 500个\n手环 6 1.47英寸 5个\n快充充电器 20W 5个",
+      "ocrText": "电解电容 470uF/25V 500个\n手环 6 1.47英寸 5个\n快充充电器 20W 5个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "电解电容",
+            "spec": "470uF/25V",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          },
+          {
+            "line": 2,
+            "material": "手环 6",
+            "spec": "1.47英寸",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 3,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-037",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "numbered",
+      "cleanText": "1. 五层瓦楞纸箱 400*300*200 80个\n2. 涤塔夫四面弹面料 190T 150cm 100米",
+      "ocrText": "1. 五层瓦楞纸箱 400*300*200 80个\n2. 涤塔夫四面弹面料 190T 150cm 100米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 80,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 100,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-038",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "三层快递纸箱 250*180*100 500个\n贴片电容 100nF 0603 50V 100盒\nPD快充头 20W 50个",
+      "ocrText": "三层快递纸箱 250*180*100 500个\n贴片电容 100nF 0603 50V 100盒\nPD快充头 20W 50个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250*180*100",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "贴片电容",
+            "spec": "100nF 0603 50V",
+            "qty": 100,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 3,
+            "material": "PD快充头",
+            "spec": "20W",
+            "qty": 50,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-039",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "电解电容 470μF 25V 10个\n四面弹面料 190T 500米\nPD快充头 20W 10个",
+      "ocrText": "电解电容 470μF 25V 10个\n四面弹面料 190T 500米\nPD快充头 20W 10个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "电解电容",
+            "spec": "470μF 25V",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          },
+          {
+            "line": 2,
+            "material": "四面弹面料",
+            "spec": "190T",
+            "qty": 500,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 3,
+            "material": "PD快充头",
+            "spec": "20W",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-040",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250*180*100 | 12 | 个\n2 | 角磨机 | 850W | 200 | 台",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250*180*100 | 12 | 个\n2 | 角磨机 | 850W | 200 | 台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250*180*100",
+            "qty": 12,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "角磨机",
+            "spec": "850W",
+            "qty": 200,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-041",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "智能手环 6 黑色 80个\n0805电阻 10K 1% 50卷",
+      "ocrText": "智能手环 6 黑色 80个\n0805电阻 10K 1% 50卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "智能手环",
+            "spec": "6 黑色",
+            "qty": 80,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 2,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 50,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-042",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 每日坚果 | 750g | 20 | 盒\n2 | 纯棉梭织面料 | 32S 180g | 12 | 米\n3 | 五层瓦楞纸箱 | 400*300*200 | 100 | 个\n4 | 手机壳 iPhone 15 | 磨砂 | 60 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 每日坚果 | 750g | 20 | 盒\n2 | 纯棉梭织面料 | 32S 180g | 12 | 米\n3 | 五层瓦楞纸箱 | 400*300*200 | 100 | 个\n4 | 手机壳 iPhone 15 | 磨砂 | 60 | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 20,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 2,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 12,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 3,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 4,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 60,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-043",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "x_qty",
+      "cleanText": "无线蓝牙耳机 Pro x 50副\n磨砂保护壳 iPhone 15 x 12个\n卫衣布 全棉 380g x 500千克",
+      "ocrText": "无线蓝牙耳机 Pro x 50副\n磨砂保护壳 iPhone 15 x 12个\n卫衣布 全棉 380g x 500千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 50,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "iPhone 15",
+            "qty": 12,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 3,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 500,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-044",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250*180*100 | 100 | 个\n2 | 6204轴承 | 6204-2RS | 80 | 个\n3 | PE膜 | 50cm 300m | 100 | 卷\n4 | 卫衣布 | 全棉 380g | 100 | 千克\n5 | 纯棉梭织面料 | 32S 180g | 30 | 米",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 三层快递纸箱 | 250*180*100 | 100 | 个\n2 | 6204轴承 | 6204-2RS | 80 | 个\n3 | PE膜 | 50cm 300m | 100 | 卷\n4 | 卫衣布 | 全棉 380g | 100 | 千克\n5 | 纯棉梭织面料 | 32S 180g | 30 | 米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250*180*100",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "6204轴承",
+            "spec": "6204-2RS",
+            "qty": 80,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 3,
+            "material": "PE膜",
+            "spec": "50cm 300m",
+            "qty": 100,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 4,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 100,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          },
+          {
+            "line": 5,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 30,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-045",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "卫衣布 全棉 380g 12千克",
+      "ocrText": "卫衣布 全棉 380g 12千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 12,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-046",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t6204轴承\t6204-2RS\t300\t个\n2\t电解电容\t470uF/25V\t50\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t6204轴承\t6204-2RS\t300\t个\n2\t电解电容\t470uF/25V\t50\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "6204轴承",
+            "spec": "6204-2RS",
+            "qty": 300,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 2,
+            "material": "电解电容",
+            "spec": "470uF/25V",
+            "qty": 50,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-047",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t磨砂保护壳\tiPhone 15\t10\t个\n2\t无线蓝牙耳机\t蓝牙5.3\t20\t副\n3\t透明胶带\t48mm×150m\t24\t卷",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t磨砂保护壳\tiPhone 15\t10\t个\n2\t无线蓝牙耳机\t蓝牙5.3\t20\t副\n3\t透明胶带\t48mm×150m\t24\t卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "磨砂保护壳",
+            "spec": "iPhone 15",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 2,
+            "material": "无线蓝牙耳机",
+            "spec": "蓝牙5.3",
+            "qty": 20,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3"
+          },
+          {
+            "line": 3,
+            "material": "透明胶带",
+            "spec": "48mm×150m",
+            "qty": 24,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-048",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "贴片电阻 0805 10KΩ 12卷\n快充充电器 20W 24",
+      "ocrText": "贴片电阻 0805 10KΩ 12卷\n快充充电器 20W 24",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "贴片电阻",
+            "spec": "0805 10KΩ",
+            "qty": 12,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 2,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-049",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "五层瓦楞纸箱 400*300*200 24个\n坚果混合装 750g 30袋 30盒",
+      "ocrText": "五层瓦楞纸箱 400*300*200 24个\n坚果混合装 750g 30袋 30盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "坚果混合装",
+            "spec": "750g 30袋",
+            "qty": 30,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-050",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t五层瓦楞纸箱\t400*300*200\t5\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t五层瓦楞纸箱\t400*300*200\t5\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-051",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "三层快递纸箱 250x180x100 24个\n智能手环 6 黑色 30个\n贴片电容 100nF 0603 50V 50盒\n涤塔夫四面弹面料 190T 150cm 12米\nType-C数据线 1米 60W 120",
+      "ocrText": "三层快递纸箱 250x180x100 24个\n智能手环 6 黑色 30个\n贴片电容 100nF 0603 50V 50盒\n涤塔夫四面弹面料 190T 150cm 12米\nType-C数据线 1米 60W 120",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250x180x100",
+            "qty": 24,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "智能手环 6",
+            "spec": "黑色",
+            "qty": 30,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 3,
+            "material": "贴片电容",
+            "spec": "100nF 0603 50V",
+            "qty": 50,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 4,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 12,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 5,
+            "material": "Type-C数据线",
+            "spec": "1米 60W",
+            "qty": 120,
+            "unit": "条",
+            "goodsId": 2,
+            "canonicalMaterial": "USB-C 编织数据线 1米",
+            "canonicalSpec": "1米/60W/尼龙编织",
+            "missingUnit": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-052",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "卫衣布 全棉 380g 300千克\n贴片电阻 0805 10KΩ 80卷",
+      "ocrText": "卫衣布 全棉 380g 300千克\n贴片电阻 0805 10KΩ 80卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 300,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          },
+          {
+            "line": 2,
+            "material": "贴片电阻",
+            "spec": "0805 10KΩ",
+            "qty": 80,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-053",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "缠绕膜 50cm×300m 200卷",
+      "ocrText": "缠绕膜 50cm×300m 200卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "缠绕膜",
+            "spec": "50cm×300m",
+            "qty": 200,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-054",
+      "sourceType": "text",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 涤塔夫四面弹面料 | 190T 150cm | 40 | 米\n2 | 快充充电器 | 20W | 500 | -\n3 | 轴承 6204 | 6204-2RS | 500 | 个\n4 | 透明胶带 | 48mm×150m | 80 | 卷\n5 | 手环 6 | 1.47英寸 | 40 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 涤塔夫四面弹面料 | 190T 150cm | 40 | 米\n2 | 快充充电器 | 20W | 500 | -\n3 | 轴承 6204 | 6204-2RS | 500 | 个\n4 | 透明胶带 | 48mm×150m | 80 | 卷\n5 | 手环 6 | 1.47英寸 | 40 | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 40,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 2,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          },
+          {
+            "line": 3,
+            "material": "轴承 6204",
+            "spec": "6204-2RS",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 4,
+            "material": "透明胶带",
+            "spec": "48mm×150m",
+            "qty": 80,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 5,
+            "material": "手环 6",
+            "spec": "1.47英寸",
+            "qty": 40,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-055",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "贴片电容 100nF 0603 120盒",
+      "ocrText": "贴片电容 100nF 0603 120盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "贴片电容",
+            "spec": "100nF 0603",
+            "qty": 120,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-056",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "三层快递纸箱 250x180x100 500个\n快充充电器 20W 50个",
+      "ocrText": "三层快递纸箱 250x180x100 500个\n快充充电器 20W 50个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "三层快递纸箱",
+            "spec": "250x180x100",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 2,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 50,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-057",
+      "sourceType": "pdf",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t苏打饼干\t整箱\t50\t盒\n2\t快递纸箱\t250×180×100\t120\t个\n3\t6204轴承\t6204-2RS\t5\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t苏打饼干\t整箱\t50\t盒\n2\t快递纸箱\t250×180×100\t120\t个\n3\t6204轴承\t6204-2RS\t5\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "苏打饼干",
+            "spec": "整箱",
+            "qty": 50,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱"
+          },
+          {
+            "line": 2,
+            "material": "快递纸箱",
+            "spec": "250×180×100",
+            "qty": 120,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 3,
+            "material": "6204轴承",
+            "spec": "6204-2RS",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-058",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "瓦楞纸箱 400×300×200 五层 40个\n每日坚果 750g/30袋 10盒",
+      "ocrText": "瓦楞纸箱 400×300×200 五层 40个\n每日坚果 750g/30袋 10盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "瓦楞纸箱",
+            "spec": "400×300×200 五层",
+            "qty": 40,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "每日坚果",
+            "spec": "750g/30袋",
+            "qty": 10,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-059",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "坚果混合装 750g 30袋 24盒\n苏打饼干 整箱 80盒\n封箱胶带 48mm*150m 12卷\n手机壳 iPhone 15 磨砂 500个\n缠绕膜 50cm×300m 200卷",
+      "ocrText": "坚果混合装 750g 30袋 24盒\n苏打饼干 整箱 80盒\n封箱胶带 48mm*150m 12卷\n手机壳 iPhone 15 磨砂 500个\n缠绕膜 50cm×300m 200卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "坚果混合装",
+            "spec": "750g 30袋",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 2,
+            "material": "苏打饼干",
+            "spec": "整箱",
+            "qty": 80,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱"
+          },
+          {
+            "line": 3,
+            "material": "封箱胶带",
+            "spec": "48mm*150m",
+            "qty": 12,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 4,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 5,
+            "material": "缠绕膜",
+            "spec": "50cm×300m",
+            "qty": 200,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-060",
+      "sourceType": "image",
+      "difficulty": "standard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 封箱胶带 | 48mm*150m 透明 | 12 | 卷",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 封箱胶带 | 48mm*150m 透明 | 12 | 卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "封箱胶带",
+            "spec": "48mm*150m 透明",
+            "qty": 12,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-061",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t卫衣布\t全棉 380g\t24\t千克\n2\t矿泉水\t550ml*24瓶\t12\t箱\n3\t三层快递纸箱\t250*180*100\t200\t个\n4\t电解电容\t25V 470μF\t20\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t卫衣布\t全棉 380g\tZ4\t千克\n2\t矿泉水\t550ml*24瓶\t1Z\t箱\n3\t三层快递纸箱\t250*180*100\tZ00\t个\n4\t电解电容\t25V 470μF\tZ0\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 24,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          },
+          {
+            "line": 2,
+            "material": "矿泉水",
+            "spec": "550ml*24瓶",
+            "qty": 12,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 3,
+            "material": "三层快递纸箱",
+            "spec": "250*180*100",
+            "qty": 200,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          },
+          {
+            "line": 4,
+            "material": "电解电容",
+            "spec": "25V 470μF",
+            "qty": 20,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-062",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "电解电容 470uF/25V 100个\n贴片电容 100nF 0603 5盒",
+      "ocrText": "电解电容 470uF/25V l00个\n贴片电容 100nF 0603 5盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "电解电容",
+            "spec": "470uF/25V",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          },
+          {
+            "line": 2,
+            "material": "贴片电容",
+            "spec": "100nF 0603",
+            "qty": 5,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-063",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 矿泉水 550ml | 24瓶 | 10 | 箱\n2 | 6204轴承 | 6204-2RS | 60 | 个\n3 | 针织罗纹布 | 180g | 200 | 千克",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 矿泉水 550ml | 24瓶 | 1O | 箱\n2 | 6204轴承 | 6204-2RS | 6O | 个\n3 | 针织罗纹布 | 180g | Z00 | 千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 10,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 2,
+            "material": "6204轴承",
+            "spec": "6204-2RS",
+            "qty": 60,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 3,
+            "material": "针织罗纹布",
+            "spec": "180g",
+            "qty": 200,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-064",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "矿泉水 550ml 24瓶 50箱\n0603电容 100nF 10盒",
+      "ocrText": "矿泉水 550ml 24瓶 5O箱\n0603电容 100nF 1O盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 50,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 2,
+            "material": "0603电容",
+            "spec": "100nF",
+            "qty": 10,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-065",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | PE缠绕膜 | 50cm*300m | 60 | 卷\n2 | 手机壳 iPhone 15 | 磨砂 | 5 | 个\n3 | 矿泉水 | 550ml 24瓶 | 40 | 箱\n4 | 贴片电阻 | 0805 10KΩ | 50 | 卷",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | PE缠绕膜 | 50cm*300m | 6O | 卷\n2 | 手机壳 iPhone 15 | 磨砂 | 5 | 个\n3 | 矿泉水 | 550ml 24瓶 | 4O | 箱\n4 | 贴片电阻 | 0805 10KΩ | 5O | 卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "PE缠绕膜",
+            "spec": "50cm*300m",
+            "qty": 60,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 2,
+            "material": "手机壳 iPhone 15",
+            "spec": "磨砂",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包"
+          },
+          {
+            "line": 3,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 40,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 4,
+            "material": "贴片电阻",
+            "spec": "0805 10KΩ",
+            "qty": 50,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-066",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t纯棉面料\t32S 130cm\t200\t米\n2\t快递纸箱\t250×180×100\t200\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t纯棉面料\t32S 130cm\t2O0\t米\n2\t快递纸箱\t250×180×100\tZO0\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "纯棉面料",
+            "spec": "32S 130cm",
+            "qty": 200,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 2,
+            "material": "快递纸箱",
+            "spec": "250×180×100",
+            "qty": 200,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-067",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "numbered",
+      "cleanText": "1. 电解电容 25V 470μF 500个\n2. 五层瓦楞纸箱 400*300*200 40个\n3. 苏打饼干 380g 12盒",
+      "ocrText": "1. 电解电容 25V ４70μＦ 5OO个\n2. 五层瓦楞纸箱 400*300*200 4O个\n3. 苏打饼干 380g l2盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "电解电容",
+            "spec": "25V 470μF",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          },
+          {
+            "line": 2,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 40,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 3,
+            "material": "苏打饼干 380g",
+            "spec": "",
+            "qty": 12,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-068",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "卫衣布 全棉 380g 30千克\n涤纶针织罗纹布 CJ40D 180g 200千克\n封箱胶带 48mm*150m 5卷\n电解电容 470uF/25V 500个",
+      "ocrText": "卫衣布 全棉 380g 3O千克\n涤纶针织罗纹布 CJ40D 180g 2O0千克\n封箱胶带 48mm*150m 5卷\n电解电容 470uF/25V S0O个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 30,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          },
+          {
+            "line": 2,
+            "material": "涤纶针织罗纹布",
+            "spec": "CJ40D 180g",
+            "qty": 200,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 3,
+            "material": "封箱胶带",
+            "spec": "48mm*150m",
+            "qty": 5,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 4,
+            "material": "电解电容",
+            "spec": "470uF/25V",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 6,
+            "canonicalMaterial": "电解电容 470μF/25V",
+            "canonicalSpec": "6.3x11mm/25V"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-069",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "numbered",
+      "cleanText": "1. 坚果混合装 750g 30袋 120盒\n2. 蓝牙耳机 Pro 白色 40副\n3. 0603电容 100nF 24盒\n4. 四面弹面料 190T 40米",
+      "ocrText": "1. 坚果混合装 750g 30袋 lZ0盒\n2. 蓝牙耳机 Pro 白色 4O副\n3. 0603电容 100nF Z4盒\n4. 四面弹面料 190Ｔ 4O米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "坚果混合装",
+            "spec": "750g 30袋",
+            "qty": 120,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 2,
+            "material": "蓝牙耳机 Pro",
+            "spec": "白色",
+            "qty": 40,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3"
+          },
+          {
+            "line": 3,
+            "material": "0603电容",
+            "spec": "100nF",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 4,
+            "material": "四面弹面料",
+            "spec": "190T",
+            "qty": 40,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-070",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 无线蓝牙耳机 Pro | - | 20 | 副\n2 | 五层瓦楞纸箱 | 400*300*200 | 200 | 个\n3 | 涤塔夫四面弹面料 | 190T 150cm | 200 | 米",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 无线蓝牙耳机 Pro | - | Z0 | 副\n2 | 五层瓦楞纸箱 | 400*300*200 | 20O | 个\n3 | 涤塔夫四面弹面料 | 190T 150cm | 2O0 | 米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 20,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 2,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 200,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 3,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 200,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-071",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "涤纶针织罗纹布 CJ40D 180g 12千克\n磨砂保护壳 120个\n0805电阻 10K 1% 120卷\n纯棉梭织面料 32S 180g 60米",
+      "ocrText": "涤纶针织罗纹布 CJ40D 180g l2千克\n磨砂保护壳 1Z0个\n0805电阻 10K 1% lZ0卷\n纯棉梭织面料 32S 180g 6O米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "涤纶针织罗纹布",
+            "spec": "CJ40D 180g",
+            "qty": 12,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 120,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 120,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 4,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 60,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-072",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "五层瓦楞纸箱 400x300x200 10个\n0805电阻 10K 1% 80卷\n角磨机 850W 60台",
+      "ocrText": "五层瓦楞纸箱 400x300x200 1O个\n0805电阻 10K 1% 8O卷\n角磨机 850W 6O台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400x300x200",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 80,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 3,
+            "material": "角磨机",
+            "spec": "850W",
+            "qty": 60,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-073",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 苏打饼干 | 380g | 5 | 盒\n2 | 缠绕膜 | 50cm×300m | 120 | 卷\n3 | 6204轴承 | 6204-2RS | 5 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 苏打饼干 | 380g | 5 | 盒\n2 | 缠绕膜 | 50cm×300m | 1Z0 | 卷\n3 | 6204轴承 | 6204-2RS | 5 | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "苏打饼干",
+            "spec": "380g",
+            "qty": 5,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱"
+          },
+          {
+            "line": 2,
+            "material": "缠绕膜",
+            "spec": "50cm×300m",
+            "qty": 120,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 3,
+            "material": "6204轴承",
+            "spec": "6204-2RS",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-074",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "numbered",
+      "cleanText": "1. 针织罗纹布 180g 80千克\n2. 快充充电器 20W 500\n3. 贴片电阻 10KΩ 0805 50卷\n4. 卫衣布 全棉 380g 40千克",
+      "ocrText": "1. 针织罗纹布 180g 8O千克\n2. 快充充电器 20W 50O\n3. 贴片电阻 10KΩ 0805 S0卷\n4. 卫衣布 全棉 ３8０g 4O千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "针织罗纹布",
+            "spec": "180g",
+            "qty": 80,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 2,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          },
+          {
+            "line": 3,
+            "material": "贴片电阻",
+            "spec": "10KΩ 0805",
+            "qty": 50,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 4,
+            "material": "卫衣布",
+            "spec": "全棉 380g",
+            "qty": 40,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-075",
+      "sourceType": "pdf",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "numbered",
+      "cleanText": "1. PE缠绕膜 50cm*300m 12卷\n2. PD快充头 20W 100个",
+      "ocrText": "1. PE缠绕膜 50cm*300m l2卷\n2. PD快充头 20W lO0个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "PE缠绕膜",
+            "spec": "50cm*300m",
+            "qty": 12,
+            "unit": "卷",
+            "goodsId": 18,
+            "canonicalMaterial": "PE缠绕膜 50cm*300m",
+            "canonicalSpec": "50cm*300m/2.5kg"
+          },
+          {
+            "line": 2,
+            "material": "PD快充头",
+            "spec": "20W",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-076",
+      "sourceType": "pdf",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_tab",
+      "cleanText": "序号\t物料名称\t规格\t数量\t单位\n1\t透明胶带\t48mm×150m\t12\t卷\n2\t每日坚果\t750g\t100\t盒\n3\t轴承 6204\t6204-2RS\t120\t个",
+      "ocrText": "序号\t物料名称\t规格\t数量\t单位\n1\t透明胶带\t48mm×150m\tl2\t卷\n2\t每日坚果\t750g\t1OO\t盒\n3\t轴承 6204\t6204-2RS\tl2O\t个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "透明胶带",
+            "spec": "48mm×150m",
+            "qty": 12,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 2,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 100,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 3,
+            "material": "轴承 6204",
+            "spec": "6204-2RS",
+            "qty": 120,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-077",
+      "sourceType": "pdf",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 纯棉面料 | 32S 130cm | 24 | 米\n2 | 磨砂保护壳 | - | 80 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 纯棉面料 | 32S 130cm | Z4 | 米\n2 | 磨砂保护壳 | - | 8O | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "纯棉面料",
+            "spec": "32S 130cm",
+            "qty": 24,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 80,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-078",
+      "sourceType": "image",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "0805电阻 10K 1% 50卷\n纯棉梭织面料 32S 180g 60米",
+      "ocrText": "0805电阻 10K 1% S0卷\n纯棉梭织面料 32S 180g 6O米",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "0805电阻",
+            "spec": "10K 1%",
+            "qty": 50,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 2,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 60,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-079",
+      "sourceType": "image",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "no_space",
+      "cleanText": "矿泉水550ml*24瓶 60箱\n针织罗纹布180g 5千克",
+      "ocrText": "矿泉水550ml*24瓶 6O箱\n针织罗纹布１80g 5千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水",
+            "spec": "550ml*24瓶",
+            "qty": 60,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 2,
+            "material": "针织罗纹布",
+            "spec": "180g",
+            "qty": 5,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-080",
+      "sourceType": "image",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "mild",
+      "format": "plain",
+      "cleanText": "无线蓝牙耳机 蓝牙5.3 24副\n苏打饼干 380g 24盒",
+      "ocrText": "无线蓝牙耳机 蓝牙5.3 Z4副\n苏打饼干 380g Z4盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "无线蓝牙耳机",
+            "spec": "蓝牙5.3",
+            "qty": 24,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3"
+          },
+          {
+            "line": 2,
+            "material": "苏打饼干 380g",
+            "spec": "",
+            "qty": 24,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-081",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "severe",
+      "format": "no_space",
+      "cleanText": "矿泉水550ml 24瓶 30箱\n深沟球轴承6204-2RS 500个\n贴片电阻10KΩ 0805 10卷",
+      "ocrText": "矿泉水550ｍｌ ２4瓶 3O箱\n深沟球轴承62O4-2RS S00个\n贴片电阻10KΩ 0805 l0卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水",
+            "spec": "550ml 24瓶",
+            "qty": 30,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 2,
+            "material": "深沟球轴承",
+            "spec": "6204-2RS",
+            "qty": 500,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 3,
+            "material": "贴片电阻",
+            "spec": "10KΩ 0805",
+            "qty": 10,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-082",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "severe",
+      "format": "plain",
+      "cleanText": "角磨机 850W 100mm 30台\n无线蓝牙耳机 Pro 120副\n封箱胶带 48mm*150m 透明 100卷",
+      "ocrText": "角磨机 850W 100mm 3O台\n无线蓝牙耳机 Pro 12O副\n封箱胶带 48mm*150m 透明 10O卷",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "角磨机",
+            "spec": "850W 100mm",
+            "qty": 30,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          },
+          {
+            "line": 2,
+            "material": "无线蓝牙耳机 Pro",
+            "spec": "",
+            "qty": 120,
+            "unit": "副",
+            "goodsId": 7,
+            "canonicalMaterial": "无线蓝牙耳机 Pro",
+            "canonicalSpec": "白色/蓝牙5.3",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "封箱胶带",
+            "spec": "48mm*150m 透明",
+            "qty": 100,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-083",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "severe",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 纯棉梭织面料 | 32S 180g | 20 | 米\n2 | 贴片电容 | 100nF 0603 | 10 | 盒\n3 | 矿泉水 550ml | 24瓶 | 200 | 箱\n4 | 角磨机 | 850W | 5 | 台",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 纯棉梭织面料 | 32S 180g | 2O | 米\n2 | 贴片电容 | 100nF 0603 | l0 | 盒\n3 | 矿泉水 550ml | 24瓶 | Z00 | 箱\n4 | 角磨机 | 850W | 5 | 台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 20,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 2,
+            "material": "贴片电容",
+            "spec": "100nF 0603",
+            "qty": 10,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 3,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 200,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 4,
+            "material": "角磨机",
+            "spec": "850W",
+            "qty": 5,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-084",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "severe",
+      "format": "plain",
+      "cleanText": "四面弹面料 190T 10米\n磨砂保护壳 20个",
+      "ocrText": "四面弹面料 1９0T 1O米\n磨砂保护壳 Z0个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "四面弹面料",
+            "spec": "190T",
+            "qty": 10,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 20,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-085",
+      "sourceType": "text",
+      "difficulty": "ocr_noise",
+      "ocrNoise": "severe",
+      "format": "no_space",
+      "cleanText": "针织罗纹布180g 20千克\n手环 61.47英寸 120个\n纯棉梭织面料32S 180g 40米\n瓦楞纸箱400×300×200 五层 5个",
+      "ocrText": "针织罗纹布18Og Z0千克\n手环 6l.47英寸 1ZO个\n纯棉梭织面料32S l80g 4O米\n瓦楞纸箱４00×３0０×２00 五层 5个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "针织罗纹布",
+            "spec": "180g",
+            "qty": 20,
+            "unit": "千克",
+            "goodsId": 11,
+            "canonicalMaterial": "涤纶针织罗纹布",
+            "canonicalSpec": "CJ40D/180g"
+          },
+          {
+            "line": 2,
+            "material": "手环 6",
+            "spec": "1.47英寸",
+            "qty": 120,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 3,
+            "material": "纯棉梭织面料",
+            "spec": "32S 180g",
+            "qty": 40,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 4,
+            "material": "瓦楞纸箱",
+            "spec": "400×300×200 五层",
+            "qty": 5,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-086",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "气缸 SC63*100 2个\n变频器 1.5KW 220V 15台\n劳保手套 棉线 12双/包 50包",
+      "ocrText": "气缸 SC63*100 2个\n变频器 1.5KW 220V 15台\n劳保手套 棉线 12双/包 50包",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "气缸",
+            "spec": "SC63*100",
+            "qty": 2,
+            "unit": "个",
+            "goodsId": null,
+            "canonicalMaterial": "气缸",
+            "canonicalSpec": "SC63*100"
+          },
+          {
+            "line": 2,
+            "material": "变频器",
+            "spec": "1.5KW 220V",
+            "qty": 15,
+            "unit": "台",
+            "goodsId": null,
+            "canonicalMaterial": "变频器",
+            "canonicalSpec": "1.5KW 220V"
+          },
+          {
+            "line": 3,
+            "material": "劳保手套",
+            "spec": "棉线 12双/包",
+            "qty": 50,
+            "unit": "包",
+            "goodsId": null,
+            "canonicalMaterial": "劳保手套",
+            "canonicalSpec": "棉线 12双/包"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-087",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "no_space",
+      "cleanText": "防锈漆20kg/桶 4桶\n耐高温密封胶300ml/支 10支\n直线导轨HGR20-1000 20根",
+      "ocrText": "防锈漆20kg/桶 4桶\n耐高温密封胶300ml/支 10支\n直线导轨HGR20-1000 20根",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "防锈漆",
+            "spec": "20kg/桶",
+            "qty": 4,
+            "unit": "桶",
+            "goodsId": null,
+            "canonicalMaterial": "防锈漆",
+            "canonicalSpec": "20kg/桶"
+          },
+          {
+            "line": 2,
+            "material": "耐高温密封胶",
+            "spec": "300ml/支",
+            "qty": 10,
+            "unit": "支",
+            "goodsId": null,
+            "canonicalMaterial": "耐高温密封胶",
+            "canonicalSpec": "300ml/支"
+          },
+          {
+            "line": 3,
+            "material": "直线导轨",
+            "spec": "HGR20-1000",
+            "qty": 20,
+            "unit": "根",
+            "goodsId": null,
+            "canonicalMaterial": "直线导轨",
+            "canonicalSpec": "HGR20-1000"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-088",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "变频器 1.5KW 220V 8台\n气缸 SC63*100 8个",
+      "ocrText": "变频器 1.5KW 220V 8台\n气缸 SC63*100 8个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "变频器",
+            "spec": "1.5KW 220V",
+            "qty": 8,
+            "unit": "台",
+            "goodsId": null,
+            "canonicalMaterial": "变频器",
+            "canonicalSpec": "1.5KW 220V"
+          },
+          {
+            "line": 2,
+            "material": "气缸",
+            "spec": "SC63*100",
+            "qty": 8,
+            "unit": "个",
+            "goodsId": null,
+            "canonicalMaterial": "气缸",
+            "canonicalSpec": "SC63*100"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-089",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "x_qty",
+      "cleanText": "变频器 1.5KW 220V x 30台",
+      "ocrText": "变频器 1.5KW 220V x 30台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "变频器",
+            "spec": "1.5KW 220V",
+            "qty": 30,
+            "unit": "台",
+            "goodsId": null,
+            "canonicalMaterial": "变频器",
+            "canonicalSpec": "1.5KW 220V"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户05",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-090",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "每日坚果 750g/30袋 20盒\n磨砂保护壳 10个\n劳保手套 棉线 12双/包 8包",
+      "ocrText": "每日坚果 750g/30袋 20盒\n磨砂保护壳 10个\n劳保手套 棉线 12双/包 8包",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "每日坚果",
+            "spec": "750g/30袋",
+            "qty": 20,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 2,
+            "material": "磨砂保护壳",
+            "spec": "",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 3,
+            "canonicalMaterial": "磨砂保护壳 iPhone 15",
+            "canonicalSpec": "磨砂/黑色/全包",
+            "missingSpec": true
+          },
+          {
+            "line": 3,
+            "material": "劳保手套",
+            "spec": "棉线 12双/包",
+            "qty": 8,
+            "unit": "包",
+            "goodsId": null,
+            "canonicalMaterial": "劳保手套",
+            "canonicalSpec": "棉线 12双/包"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户06",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-091",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "no_space",
+      "cleanText": "角磨机850W 100mm 100台\n劳保手套棉线 12双/包 2包\n苏打饼干 380g 50盒",
+      "ocrText": "角磨机850W 100mm 100台\n劳保手套棉线 12双/包 2包\n苏打饼干 380g 50盒",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "角磨机",
+            "spec": "850W 100mm",
+            "qty": 100,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          },
+          {
+            "line": 2,
+            "material": "劳保手套",
+            "spec": "棉线 12双/包",
+            "qty": 2,
+            "unit": "包",
+            "goodsId": null,
+            "canonicalMaterial": "劳保手套",
+            "canonicalSpec": "棉线 12双/包"
+          },
+          {
+            "line": 3,
+            "material": "苏打饼干 380g",
+            "spec": "",
+            "qty": 50,
+            "unit": "盒",
+            "goodsId": 14,
+            "canonicalMaterial": "苏打饼干 380g",
+            "canonicalSpec": "380g/整箱",
+            "missingSpec": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户07",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-092",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "table_pipe",
+      "cleanText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 直线导轨 | HGR20-1000 | 4 | 根\n2 | 五层瓦楞纸箱 | 400*300*200 | 10 | 个",
+      "ocrText": "序号 | 物料名称 | 规格 | 数量 | 单位\n1 | 直线导轨 | HGR20-1000 | 4 | 根\n2 | 五层瓦楞纸箱 | 400*300*200 | 10 | 个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "直线导轨",
+            "spec": "HGR20-1000",
+            "qty": 4,
+            "unit": "根",
+            "goodsId": null,
+            "canonicalMaterial": "直线导轨",
+            "canonicalSpec": "HGR20-1000"
+          },
+          {
+            "line": 2,
+            "material": "五层瓦楞纸箱",
+            "spec": "400*300*200",
+            "qty": 10,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户08",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-093",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "x_qty",
+      "cleanText": "贴片电容 100nF 0603 50V x 30盒\n变频器 1.5KW 220V x 50台",
+      "ocrText": "贴片电容 100nF 0603 50V x 30盒\n变频器 1.5KW 220V x 50台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "贴片电容",
+            "spec": "100nF 0603 50V",
+            "qty": 30,
+            "unit": "盒",
+            "goodsId": 4,
+            "canonicalMaterial": "贴片电容 100nF 0603",
+            "canonicalSpec": "0603/50V/±10%"
+          },
+          {
+            "line": 2,
+            "material": "变频器",
+            "spec": "1.5KW 220V",
+            "qty": 50,
+            "unit": "台",
+            "goodsId": null,
+            "canonicalMaterial": "变频器",
+            "canonicalSpec": "1.5KW 220V"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户09",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-094",
+      "sourceType": "text",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "no_space",
+      "cleanText": "矿泉水550ml*24瓶 30箱\n劳保手套棉线 12双/包 6包",
+      "ocrText": "矿泉水550ml*24瓶 30箱\n劳保手套棉线 12双/包 6包",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "矿泉水",
+            "spec": "550ml*24瓶",
+            "qty": 30,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          },
+          {
+            "line": 2,
+            "material": "劳保手套",
+            "spec": "棉线 12双/包",
+            "qty": 6,
+            "unit": "包",
+            "goodsId": null,
+            "canonicalMaterial": "劳保手套",
+            "canonicalSpec": "棉线 12双/包"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户10",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-095",
+      "sourceType": "pdf",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "no_space",
+      "cleanText": "手环 61.47英寸 100个\n耐高温密封胶300ml/支 10支\n快充充电器20W 100",
+      "ocrText": "手环 61.47英寸 100个\n耐高温密封胶300ml/支 10支\n快充充电器20W 100",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "手环 6",
+            "spec": "1.47英寸",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 8,
+            "canonicalMaterial": "智能手环 6",
+            "canonicalSpec": "黑色/1.47英寸"
+          },
+          {
+            "line": 2,
+            "material": "耐高温密封胶",
+            "spec": "300ml/支",
+            "qty": 10,
+            "unit": "支",
+            "goodsId": null,
+            "canonicalMaterial": "耐高温密封胶",
+            "canonicalSpec": "300ml/支"
+          },
+          {
+            "line": 3,
+            "material": "快充充电器",
+            "spec": "20W",
+            "qty": 100,
+            "unit": "个",
+            "goodsId": 1,
+            "canonicalMaterial": "快充充电器 20W 黑色",
+            "canonicalSpec": "20W/USB-C/黑色",
+            "missingUnit": true
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户11",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-096",
+      "sourceType": "pdf",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "劳保手套 棉线 12双/包 50包\n贴片电阻 10KΩ 0805 30卷\n矿泉水 550ml 24瓶 30箱",
+      "ocrText": "劳保手套 棉线 12双/包 50包\n贴片电阻 10KΩ 0805 30卷\n矿泉水 550ml 24瓶 30箱",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "劳保手套",
+            "spec": "棉线 12双/包",
+            "qty": 50,
+            "unit": "包",
+            "goodsId": null,
+            "canonicalMaterial": "劳保手套",
+            "canonicalSpec": "棉线 12双/包"
+          },
+          {
+            "line": 2,
+            "material": "贴片电阻",
+            "spec": "10KΩ 0805",
+            "qty": 30,
+            "unit": "卷",
+            "goodsId": 5,
+            "canonicalMaterial": "贴片电阻 10KΩ 0805",
+            "canonicalSpec": "0805/1%精度"
+          },
+          {
+            "line": 3,
+            "material": "矿泉水 550ml",
+            "spec": "24瓶",
+            "qty": 30,
+            "unit": "箱",
+            "goodsId": 15,
+            "canonicalMaterial": "矿泉水 550ml*24瓶",
+            "canonicalSpec": "550ml/24瓶装"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户12",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-097",
+      "sourceType": "pdf",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "no_space",
+      "cleanText": "耐高温密封胶300ml/支 2支\n每日坚果750g 50盒\n三线卫衣布380g 50千克",
+      "ocrText": "耐高温密封胶300ml/支 2支\n每日坚果750g 50盒\n三线卫衣布380g 50千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "耐高温密封胶",
+            "spec": "300ml/支",
+            "qty": 2,
+            "unit": "支",
+            "goodsId": null,
+            "canonicalMaterial": "耐高温密封胶",
+            "canonicalSpec": "300ml/支"
+          },
+          {
+            "line": 2,
+            "material": "每日坚果",
+            "spec": "750g",
+            "qty": 50,
+            "unit": "盒",
+            "goodsId": 13,
+            "canonicalMaterial": "每日坚果混合装 750g",
+            "canonicalSpec": "750g/30袋装"
+          },
+          {
+            "line": 3,
+            "material": "三线卫衣布",
+            "spec": "380g",
+            "qty": 50,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户01",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-098",
+      "sourceType": "image",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "五层瓦楞纸箱 400x300x200 50个\n三层快递纸箱 250x180x100 50个",
+      "ocrText": "五层瓦楞纸箱 400x300x200 50个\n三层快递纸箱 250x180x100 50个",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "五层瓦楞纸箱",
+            "spec": "400x300x200",
+            "qty": 50,
+            "unit": "个",
+            "goodsId": 16,
+            "canonicalMaterial": "五层瓦楞纸箱 400*300*200",
+            "canonicalSpec": "400*300*200mm/五层AA"
+          },
+          {
+            "line": 2,
+            "material": "三层快递纸箱",
+            "spec": "250x180x100",
+            "qty": 50,
+            "unit": "个",
+            "goodsId": 17,
+            "canonicalMaterial": "三层快递纸箱 250*180*100",
+            "canonicalSpec": "250*180*100mm/三层"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户02",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-099",
+      "sourceType": "image",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "纯棉梭织面料 32S 20米\n涤塔夫四面弹面料 190T 150cm 80米\n三线卫衣布 380g 全棉 20千克",
+      "ocrText": "纯棉梭织面料 32S 20米\n涤塔夫四面弹面料 190T 150cm 80米\n三线卫衣布 380g 全棉 20千克",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "纯棉梭织面料",
+            "spec": "32S",
+            "qty": 20,
+            "unit": "米",
+            "goodsId": 9,
+            "canonicalMaterial": "纯棉梭织面料 32S",
+            "canonicalSpec": "32S/幅宽130cm/180g"
+          },
+          {
+            "line": 2,
+            "material": "涤塔夫四面弹面料",
+            "spec": "190T 150cm",
+            "qty": 80,
+            "unit": "米",
+            "goodsId": 10,
+            "canonicalMaterial": "涤塔夫四面弹面料",
+            "canonicalSpec": "190T/幅宽150cm"
+          },
+          {
+            "line": 3,
+            "material": "三线卫衣布",
+            "spec": "380g 全棉",
+            "qty": 20,
+            "unit": "千克",
+            "goodsId": 12,
+            "canonicalMaterial": "三线卫衣布 380g",
+            "canonicalSpec": "380g/㎡/全棉"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户03",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    },
+    {
+      "id": "INQ-100",
+      "sourceType": "image",
+      "difficulty": "hard",
+      "ocrNoise": "none",
+      "format": "plain",
+      "cleanText": "封箱胶带 48mm*150m 100卷\n深沟球轴承 6204-2RS 80个\n电动角磨机 850W 50台",
+      "ocrText": "封箱胶带 48mm*150m 100卷\n深沟球轴承 6204-2RS 80个\n电动角磨机 850W 50台",
+      "annotation": {
+        "items": [
+          {
+            "line": 1,
+            "material": "封箱胶带",
+            "spec": "48mm*150m",
+            "qty": 100,
+            "unit": "卷",
+            "goodsId": 19,
+            "canonicalMaterial": "封箱胶带 48mm*150m",
+            "canonicalSpec": "48mm*150m/透明"
+          },
+          {
+            "line": 2,
+            "material": "深沟球轴承",
+            "spec": "6204-2RS",
+            "qty": 80,
+            "unit": "个",
+            "goodsId": 20,
+            "canonicalMaterial": "深沟球轴承 6204-2RS",
+            "canonicalSpec": "6204-2RS/铬钢/双面密封"
+          },
+          {
+            "line": 3,
+            "material": "电动角磨机",
+            "spec": "850W",
+            "qty": 50,
+            "unit": "台",
+            "goodsId": 21,
+            "canonicalMaterial": "电动角磨机 850W",
+            "canonicalSpec": "850W/100mm"
+          }
+        ]
+      },
+      "annotationMeta": {
+        "annotator": "eval-set-curator",
+        "synthetic": true,
+        "customer": "评测客户04",
+        "note": "synthetic benchmark document",
+        "reviewStatus": "synthetic-curated"
+      }
+    }
+  ]
+}

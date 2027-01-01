@@ -18,6 +18,7 @@ from sqlalchemy.engine import Connection
 
 from agent.document_parser import parse_inquiry_document
 from agent.material import match_materials
+from ai_algo.ranking import load_supplier_history, rank_quotes
 from core.database import ReadSessionLocal
 from core.wecom import WecomError, send_supplier_inquiry
 
@@ -234,8 +235,23 @@ def dispatch_supplier_inquiries(
     return results
 
 
-def compare_quotes(conn: Connection, inquiry_id: int) -> list[dict[str, Any]]:
-    """按物料行对比所有供应商报价，输出最低价、价差与推荐供应商（同价优先交期短者）。"""
+def compare_quotes(
+    conn: Connection,
+    inquiry_id: int,
+    *,
+    strategy: str = "lowest_price",
+    profile: str | None = None,
+    weights: dict[str, float] | None = None,
+    history: dict[int, dict] | None = None,
+) -> list[dict[str, Any]]:
+    """按物料行对比所有供应商报价。
+
+    - strategy=lowest_price（默认）：保持既有最低价、价差与同价优先交期短的规则，零回归；
+    - strategy=multi_feature：按价格竞争力/交货周期/历史质量/历史履约四特征加权排序，
+      返回得分明细、加权贡献与相对最低价的溢价，可指定权重档位 profile 或自定义 weights。
+    """
+    if strategy not in ("lowest_price", "multi_feature"):
+        raise ValueError("strategy 仅支持 lowest_price 或 multi_feature")
     quote_rows = conn.execute(
         text("""
             SELECT q.quote_id, q.supplier_id, q.goods_id, q.unit_price, q.lead_days,
@@ -263,14 +279,34 @@ def compare_quotes(conn: Connection, inquiry_id: int) -> list[dict[str, Any]]:
         })
         goods_meta[gid] = {"goodsName": row["goods_name"], "spec": row["spec"],
                            "qty": row["qty"], "unit": row["unit"]}
+    if strategy == "multi_feature" and history is None:
+        history = load_supplier_history()
 
     results: list[dict[str, Any]] = []
     for gid, quotes in grouped.items():
-        # 同价时按交期升序，交期也相同则按报价 ID 稳定排序
-        ranked = sorted(quotes, key=lambda q: (q["unitPrice"], q["leadDays"], q["quoteId"]))
-        best = ranked[0]
-        lowest = best["unitPrice"]
-        highest = ranked[-1]["unitPrice"]
+        extra: dict[str, Any] = {}
+        if strategy == "lowest_price":
+            # 同价时按交期升序，交期也相同则按报价 ID 稳定排序（既有规则）
+            ranked = sorted(quotes, key=lambda q: (q["unitPrice"], q["leadDays"], q["quoteId"]))
+            best = ranked[0]
+            lowest = best["unitPrice"]
+            highest = ranked[-1]["unitPrice"]
+            recommended_price = lowest
+            detail_rows = ranked
+        else:
+            ranking = rank_quotes(quotes, strategy="multi_feature", profile=profile, weights=weights, history=history)
+            ranked = ranking["quotes"]
+            best = ranked[0]
+            lowest = float(ranking["lowestPrice"])
+            highest = float(ranking["highestPrice"])
+            recommended_price = float(best["unitPrice"])
+            detail_rows = ranked
+            extra = {
+                "profile": ranking["profile"],
+                "weights": ranking["weights"],
+                "lowestPriceSupplierId": ranking["lowestPriceSupplierId"],
+                "pricePremiumPctVsLowest": ranking["pricePremiumPctVsLowest"],
+            }
         conn.execute(text("DELETE FROM comparison_result WHERE inquiry_id = :iid AND goods_id = :gid"),
                      {"iid": inquiry_id, "gid": gid})
         conn.execute(
@@ -280,21 +316,24 @@ def compare_quotes(conn: Connection, inquiry_id: int) -> list[dict[str, Any]]:
                      lowest_price, highest_price, price_spread, quote_count, detail_json)
                 VALUES (:iid, :gid, :sid, :price, :low, :high, :spread, :cnt, :detail)
             """),
-            {"iid": inquiry_id, "gid": gid, "sid": best["supplierId"], "price": lowest,
+            {"iid": inquiry_id, "gid": gid, "sid": best["supplierId"], "price": recommended_price,
              "low": lowest, "high": highest, "spread": round(highest - lowest, 2),
-             "cnt": len(ranked), "detail": json.dumps(ranked, ensure_ascii=False)},
+             "cnt": len(ranked), "detail": json.dumps(detail_rows, ensure_ascii=False)},
         )
-        results.append({
+        item_result = {
             "inquiryId": inquiry_id, "goodsId": gid,
             "goodsName": goods_meta[gid]["goodsName"],
             "spec": goods_meta[gid]["spec"],
             "qty": goods_meta[gid]["qty"], "unit": goods_meta[gid]["unit"],
+            "strategy": strategy,
             "recommendedSupplierId": best["supplierId"],
             "recommendedSupplierName": best["supplierName"],
-            "recommendedPrice": lowest, "lowestPrice": lowest, "highestPrice": highest,
+            "recommendedPrice": recommended_price, "lowestPrice": lowest, "highestPrice": highest,
             "priceSpread": round(highest - lowest, 2), "quoteCount": len(ranked),
             "quotes": ranked,
-        })
+        }
+        item_result.update(extra)
+        results.append(item_result)
     conn.execute(text("UPDATE inquiry_order SET status = 3 WHERE inquiry_id = :iid"), {"iid": inquiry_id})
     return results
 

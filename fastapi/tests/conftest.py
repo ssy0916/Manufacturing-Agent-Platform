@@ -2,6 +2,7 @@
 测试基础设施：独立的 SQLite 测试库 data/wms_test.db，绝不触碰开发库 data/wms.db。
 
 - 在任何应用模块导入前把 DB_PATH 指向测试库（环境变量优先于 .env）；
+- 强制关闭真实 LLM 密钥并固定本地 Embedding，保证测试确定性、离线可跑且不产生外部调用费用；
 - 删除旧测试库文件后，用与应用首次启动相同的 init_database() 自动建表并写入演示数据；
 - 测试通过 TestClient 走真实 FastAPI 中间件、依赖注入与 SQLite 事务（BEGIN IMMEDIATE）；
 - 会话结束释放连接池并清理测试库文件（含 -wal/-shm）。
@@ -18,6 +19,12 @@ TEST_CHECKPOINT_FILE = ROOT / "data" / "ai_checkpoint_test.db"
 os.environ["DB_PATH"] = str(TEST_DB_FILE)
 os.environ["CHECKPOINT_DB_PATH"] = str(TEST_CHECKPOINT_FILE)
 os.environ["TOKEN_SECRET"] = "test-only-secret-do-not-use-in-production"
+# 测试隔离：不读取本地 .env 的真实密钥、禁止访问远程 Embedding（环境变量优先于 .env）。
+# LLM_API_KEY 给占位值仅用于 ChatOpenAI 构造（空值会直接抛 Missing credentials），
+# 随后把旧识单 llm_extract 替换为立即失败，确保测试不产生任何外部 API 调用。
+os.environ["LLM_API_KEY"] = "sk-test-offline-only"
+os.environ["LLM_API_BASE"] = "http://127.0.0.1:1/v1"
+os.environ["RAG_EMBEDDING_MODE"] = "local"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -26,6 +33,17 @@ from sqlalchemy import text  # noqa: E402
 from core.database import engine, read_engine  # noqa: E402
 from core.init_db import init_database  # noqa: E402
 from main import app  # noqa: E402
+
+# 旧识单链路（core.automation -> agent.document_parser.extract_structured_items -> llm_extract）
+# 默认直接失败并走规则回退，保证测试离线、确定、零外部费用。
+import agent.document_parser as _document_parser  # noqa: E402
+
+
+def _offline_llm_extract(_text: str):
+    raise _document_parser.DocumentParseError("test offline: external LLM disabled")
+
+
+_document_parser.llm_extract = _offline_llm_extract
 
 
 def _remove_test_db(*, strict: bool = True) -> None:

@@ -22,6 +22,7 @@
 - **多 Agent 协同**：基于 LangGraph `StateGraph` 的 Supervisor + 专家 Agent 架构——调度主管 `main_agent`、库存/单据/预警/统计 4 位仓储专家、企业协同主管与采购/生产域专家，专家被包装为主管工具实现上下文隔离与任务协作。
 - **人机闭环与安全执行**：草稿意图触发 SSE `approval` 帧 → 前端确认弹窗 → 服务端一次性令牌 → LangGraph `interrupt()/resume` 恢复；`tool guard` + 权限矩阵 + 审计，高风险动作不注册为 AI 工具，AI 写操作最多创建 `status=0` 草稿。
 - **端到端场景验证**：企微询价捕获 → OCR/PDF 解析/RAG 结构化提取 → 自动询价比价 → 订单/应收应付，验证 Agent 在真实业务链路上的可用性。
+- **独立 AI 算法模块与算法实验**：`ai_algo/` 独立封装解析、规则/LLM 提取、RAG 物料知识库匹配、字段级置信度、缓存/重试/限流与订单草稿生成；配套 100 份标注询价单三方案评测（字段准确率 + P/R/F1 + 延迟）、供应商四特征排序实验与 AI 推理性能优化对比实验，详见 [docs/AI_ALGO_EXPERIMENTS.md](docs/AI_ALGO_EXPERIMENTS.md)。
 
 ## Agent 工程技术栈
 
@@ -41,6 +42,8 @@
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 系统架构、请求链路、Harness / 多 Agent / MCP / Skill / 人机闭环设计 |
 | [docs/EXTENDING_AGENT.md](docs/EXTENDING_AGENT.md) | 如何基于 Skill / MCP 扩展一个新 Agent（含最小示例与测试方法） |
 | [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) | Harness 与纯 LangGraph 的边界、Skill vs Tool vs Agent、MCP 安全口径等设计决策 |
+| [docs/AI_ALGO_EXPERIMENTS.md](docs/AI_ALGO_EXPERIMENTS.md) | 独立 AI 算法模块、100 份识单评测、供应商多特征排序与 AI 推理性能优化实验 |
+| [live_api_verification.md](fastapi/ai_algo/reports/live_api_verification.md) | 真实 API 验证记录：模型/视觉/Embedding 能力探测、各链路结果、发现并修复的问题 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 开发环境、测试与提交规范、PR 流程 |
 | [ROADMAP.md](ROADMAP.md) | 已完成阶段与后续演进路线 |
 | [AGENTS.md](AGENTS.md) | 面向 Claude Code / Codex / OpenCode 等 AI Coding Agent 的仓库指令 |
@@ -103,6 +106,11 @@ wms/
 │   │   ├── domain/       # 阶段 4 采购/生产远程工具目录与 Enterprise Supervisor
 │   │   ├── rag/          # 知识库 / IDF 哈希+远程 Embeddings / 独立库向量检索
 │   │   └── ocr.py        # 可插拔视觉模型 / Tesseract 图片识别
+│   ├── ai_algo/          # 独立 AI 算法应用模块：解析/规则+LLM 提取/RAG 物料匹配/缓存/韧性/评测/排序/性能实验
+│   │   ├── datasets/     # 100 份合成标注询价单（inquiry_eval_100.json）
+│   │   ├── knowledge/    # 物料别名知识表、供应商历史演示数据
+│   │   └── reports/      # 三项实验的 JSON / Markdown / CSV 报告
+│   ├── experiments/      # 性能与并发对比实验（concurrency_benchmark / ai_inference_benchmark）
 │   ├── core/backend_adapter.py  # 调用 SpringBoot 的唯一防腐层（按域切流 + JWT 透传）
 │   ├── core/domain_routing.py / remote_contract.py / routing_dispatcher.py  # 域判定 / 契约适配 / 分发与异常映射
 │   ├── core/wecom.py / automation.py  # 企微开放API与回调加解密 / 询价捕获·比价·订单·应收应付公共逻辑
@@ -290,6 +298,28 @@ tags: [inventory, analysis]
 
 **与 `/agent/chat` 的可选集成（默认关闭，零回归）**：`POST /agent/chat` 新增可选字段 `skill`（SKILL.md 的 `name`）。传入时固定路由到 `LangGraphEngine`（Skill = 业务 SOP，避免被探索关键词误路由到 NativeLoop），并将 SKILL.md 操作手册与关联工具注入主管提示词（Context Engineering 的任务级上下文）、在 `done` 帧返回 `skill`、执行结果写入 `ai_skill_execution`；不传时行为与旧版完全一致。独立技能执行入口 `POST /agent/skills/{name}/run` 提供严格工具白名单，适合做可评测的 Skill 效果验证。
 
+### 4.5 独立 AI 算法模块与实验（`ai_algo/`）
+
+`fastapi/ai_algo/` 把 OCR/PDF 解析、规则/LLM 结构化提取、RAG 物料知识库匹配、字段级置信度、人工反馈、缓存/重试/限流与订单草稿生成封装为独立模块，提供 `/ai-algo/*` 路由与三个可复现实验；完整口径、结果表与诚实声明见 [docs/AI_ALGO_EXPERIMENTS.md](docs/AI_ALGO_EXPERIMENTS.md)。
+
+| 能力 | 入口/脚本 | 结果文件 |
+| --- | --- | --- |
+| 独立识单 | `GET /ai-algo/status`、`POST /ai-algo/recognize`（`scheme=auto\|rules\|llm\|llm_rag`，`provider=auto\|live\|offline`） | 只产出候选与字段置信度，不建单 |
+| 反馈与准确率 | `POST /ai-algo/feedback`、`GET /ai-algo/accuracy` | 复用 `recognition_feedback`，`corrected` 按 5 字段一致率自动算分 |
+| 100 份三方案识别评测 | 当前报告为 `python -m ai_algo.evaluate --provider live` 真实模型结果（本地 `.env` 已配置有效密钥）；`--provider offline` 可复现离线基线 | `ai_algo/reports/recognition_eval_100.{json,md}` |
+| 真实 API 验证 | 对话/视觉 OCR/识单/Agent/Skill/RAG 降级/写入链路验证记录 | `ai_algo/reports/live_api_verification.{json,md}` |
+| 供应商多特征排序 | `POST /wms/comparison/{id}` body `{"strategy":"multi_feature","profile":"balanced"}`；`python -m ai_algo.ranking_experiment` | `ai_algo/reports/ranking_experiment.{json,md}` |
+| AI 推理性能优化 | `python -m experiments.ai_inference_benchmark` | `ai_algo/reports/ai_inference_benchmark.{json,md}` |
+
+默认策略与边界：
+
+- 比价接口**不传 body 时仍为 `lowest_price`**（最低价 + 同价优先交期短），多特征排序需显式传 `strategy=multi_feature`；权重/归一化/训练扩展见文档。
+- 当前 `recognition_eval_100.*` 已用本地 `.env` 真实密钥以 `live-llm` 模式重跑（100 份 / 294 行：规则 F1 14.49%、LLM 84.01%、LLM+RAG 97.44%，目录匹配 99.28%）；`--provider offline` 仍可复现离线适配器基线。DeepSeek 不提供 `/embeddings`（404），RAG 自动降级本地向量；视觉图片与 OCR 已实测通过。详见 [live_api_verification.md](fastapi/ai_algo/reports/live_api_verification.md)。
+- 测试环境（`tests/conftest.py`）强制占位密钥与本地 Embedding 并屏蔽旧 `llm_extract`，`pytest` 不访问真实 API，不受本地 `.env` 影响。
+- 100 份标注集为 `synthetic-curated` 合成数据（标准 60 / OCR 噪声 25 / 困难 15，共 294 行），不含真实客户信息；真实人工标注集可按同结构替换后直接重跑。
+- 性能实验外部 OCR/LLM/Embedding 延迟用受控 sleep 模拟；解析、RAG、并发调度、缓存、限流与 SQLite 订单落库为真实执行，结果用于机制对比而非生产容量承诺。
+- 前端「AI 自动化业务工作台」新增「AI 识别评测」「排序与性能实验」页签，并在比价页支持策略选择与得分明细。
+
 ## 多 Agent 架构说明
 
 ```
@@ -379,9 +409,20 @@ main_agent（调度主管，每轮请求动态构建）
 ```bash
 cd fastapi
 .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
-PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 104 个用例（含 SQLite 并发、LangGraph 断点恢复、Harness 评测、审批闭环、按域切流与契约适配、PG 压测脚本、RAG/OCR、企微回调与 AI 自动化业务链路、防腐层、迁移核对与监控审计、Skill 工程化测试）
+PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q   # 125 个用例（含 SQLite 并发、LangGraph 断点恢复与步数预算回归、Harness 评测、审批闭环、按域切流与契约适配、PG 压测脚本、RAG/OCR、企微回调与 AI 自动化业务链路、防腐层、迁移核对与监控审计、Skill 工程化、独立 AI 算法模块/评测/排序/缓存与性能组件测试）
 PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests -q --cov=. --cov-report=term-missing --cov-fail-under=35
 ruff check fastapi
+```
+
+AI 算法实验复现（详见 [docs/AI_ALGO_EXPERIMENTS.md](docs/AI_ALGO_EXPERIMENTS.md)）：
+
+```bash
+cd fastapi
+PYTHONPATH=. .venv/Scripts/python.exe -m ai_algo.dataset_builder          # 重建 100 份合成标注集
+PYTHONPATH=. .venv/Scripts/python.exe -m ai_algo.evaluate --provider offline   # 三方案评测（离线适配器）
+PYTHONPATH=. .venv/Scripts/python.exe -m ai_algo.evaluate --provider live --limit 20  # 有效密钥后真实模型冒烟
+PYTHONPATH=. .venv/Scripts/python.exe -m ai_algo.ranking_experiment      # 供应商多特征排序实验
+PYTHONPATH=. .venv/Scripts/python.exe -m experiments.ai_inference_benchmark  # 性能优化实验
 ```
 SpringBoot 业务后端（H2 PostgreSQL 兼容模式验证 Flyway 迁移、JWT 互认、唯一库存原子性、采购/生产链路与旧库迁移幂等性）：
 

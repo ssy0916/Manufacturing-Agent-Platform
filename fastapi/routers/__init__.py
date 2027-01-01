@@ -1,6 +1,6 @@
 """路由汇总：新增模块只需在此加入 ALL_ROUTERS，main.py 无需改动。"""
 
-from . import agent, auth, index, inquiry, observability, rag, skills, trade, wecom
+from . import agent, ai_algo, auth, index, inquiry, observability, rag, skills, trade, wecom
 from .area import router as area_router
 from .category import router as category_router
 from .customer import router as customer_router
@@ -39,5 +39,6 @@ ALL_ROUTERS = [
     document_router,
     wecom.router,
     inquiry.router,
+    ai_algo.router,
     trade.router,
 ]

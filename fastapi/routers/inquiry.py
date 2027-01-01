@@ -330,16 +330,34 @@ def list_quotes(inquiryId: int | None = None, _: LoginUserDep = None):
     return table([dict(r._mapping) for r in rows])
 
 
+class ComparisonRequest(BaseModel):
+    """比价策略：默认 lowest_price 保持既有行为；multi_feature 启用四特征加权排序实验。"""
+
+    strategy: str = Field(default="lowest_price", pattern="^(lowest_price|multi_feature)$")
+    profile: str | None = Field(default=None, pattern="^(balanced|cost_first|delivery_first|quality_first)$")
+    weights: dict[str, float] | None = Field(
+        default=None, description="自定义权重 {price, delivery, quality, fulfillment}，非负且和为 1；提供时覆盖 profile",
+    )
+
+
 @router.post("/wms/comparison/{inquiry_id}")
-def run_comparison(inquiry_id: int, login_user: LoginUserDep):
-    """按物料行执行比价，输出最低价、价差与推荐供应商。"""
+def run_comparison(
+    inquiry_id: int,
+    login_user: LoginUserDep,
+    body: ComparisonRequest | None = Body(default=None),
+):
+    """按物料行执行比价，输出最低价、价差与推荐供应商；可选多特征排序。"""
     _require_admin(login_user)
+    request = body or ComparisonRequest()
     try:
         with engine.begin() as conn:
-            results = compare_quotes(conn, inquiry_id)
+            results = compare_quotes(
+                conn, inquiry_id, strategy=request.strategy, profile=request.profile, weights=request.weights,
+            )
     except ValueError as exc:
         return fail(400, str(exc))
-    return ok(results, "比价完成")
+    message = "比价完成（多特征排序）" if request.strategy == "multi_feature" else "比价完成"
+    return ok(results, message)
 
 
 @router.get("/wms/comparison/list")
