@@ -8,6 +8,7 @@ from langgraph.types import Command
 
 from agent.context import AgentActor
 from agent.graphs import build_supervisor_graph, checkpoint_session
+from agent.harness.budget import BudgetGuard
 from core.ai_confirm import issue_confirm_token
 from core.database import SessionLocal
 
@@ -60,6 +61,71 @@ def test_supervisor_graph_emits_standardized_events():
     assert steps[0]["key"] == steps[1]["key"] == "dispatch:tc-1"
     assert steps[0]["status"] == "running" and steps[1]["status"] == "done"
     assert "".join(t["content"] for t in tokens) == "库存充足，无需补货。"
+
+
+class StreamingAnswerAgent:
+    """无 LLM 替身：分派一次专家后把最终回答拆成大量流式 token 分片。"""
+
+    def __init__(self, events, pieces=120):
+        self.events = events
+        self.pieces = pieces
+
+    async def astream(self, _inp, stream_mode=None):
+        yield ("messages", (AIMessageChunk(content="", tool_call_chunks=[
+            {"id": "tc-stream", "name": "inventory_agent", "args": ""}
+        ]), {}))
+        yield ("messages", (ToolMessage(content="库存充足", tool_call_id="tc-stream", name="inventory_agent"), {}))
+        for _ in range(self.pieces):
+            yield ("messages", (AIMessageChunk(content="好"), {}))
+
+
+def test_supervisor_step_budget_counts_turns_not_token_chunks():
+    """真实模型逐 token 流式输出不应耗尽步数预算（仅主管轮次/专家分派计步）。"""
+    events = asyncio.Queue()
+
+    async def _run():
+        async with checkpoint_session() as saver:
+            graph = build_supervisor_graph(
+                events, main_agent_factory=lambda q: StreamingAnswerAgent(q, pieces=120), checkpointer=saver,
+                budget=BudgetGuard(max_steps=3, max_seconds=60),
+            )
+            return await graph.ainvoke(
+                {"question": "查库存", "history": [{"role": "user", "content": "查库存"}]},
+                {"configurable": {"thread_id": f"graph-stream-{uuid4().hex[:12]}"}},
+            )
+
+    out = asyncio.run(_run())
+    emitted = _drain(events)
+    steps = [e["step"] for e in emitted if e["type"] == "step"]
+    tokens = [e for e in emitted if e["type"] == "token"]
+    assert out["answer"] == "好" * 120
+    assert len(tokens) == 120 and "".join(t["content"] for t in tokens) == out["answer"]
+    assert not any(s.get("type") == "error" for s in steps)
+    assert steps[-1]["type"] == "summary" and steps[-1]["status"] == "done"
+
+
+def test_supervisor_step_budget_still_blocks_excess_dispatches():
+    """真正超出步数预算时仍应报错：max_steps=1 不允许发起专家分派。"""
+    events = asyncio.Queue()
+
+    async def _run():
+        async with checkpoint_session() as saver:
+            graph = build_supervisor_graph(
+                events, main_agent_factory=lambda q: FakeMainAgent(q), checkpointer=saver,
+                budget=BudgetGuard(max_steps=1, max_seconds=60),
+            )
+            await graph.ainvoke(
+                {"question": "查库存", "history": [{"role": "user", "content": "查库存"}]},
+                {"configurable": {"thread_id": f"graph-limit-{uuid4().hex[:12]}"}},
+            )
+
+    try:
+        asyncio.run(_run())
+    except RuntimeError as exc:
+        assert "步骤数超限" in str(exc)
+    else:
+        raise AssertionError("超出步数预算应终止并报错")
+    assert any(e.get("step", {}).get("type") == "error" for e in _drain(events) if e.get("type") == "step")
 
 
 def test_checkpointer_persists_thread_state():

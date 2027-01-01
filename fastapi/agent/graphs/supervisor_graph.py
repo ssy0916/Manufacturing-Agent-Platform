@@ -143,13 +143,23 @@ def build_supervisor_graph(
         draft_invoked = False
         steps: list[dict] = []
 
+        def _step_budget_exhausted() -> bool:
+            """按“主管 LLM 轮次 / 专家分派次数”计步；流式 token chunk 不计步。"""
+            if budget is None:
+                return False
+            if budget.allow_step():
+                return False
+            _emit_step(events, {"type": "error", "agent": "main_agent", "status": "error",
+                                "text": "Agent 步骤数超限，已终止本轮对话"})
+            return True
+
+        # 本次主管推理记为一步；后续每发起一次新的专家分派再记一步
+        if _step_budget_exhausted():
+            raise RuntimeError("Agent 步骤数超限，已终止本轮对话")
+
         async for item in main_agent.astream(
             {"messages": history}, stream_mode=["messages", "updates"]
         ):
-            if budget is not None and not budget.allow_step():
-                _emit_step(events, {"type": "error", "agent": "main_agent", "status": "error",
-                                    "text": "Agent 步骤数超限，已终止本轮对话"})
-                raise RuntimeError("Agent 步骤数超限，已终止本轮对话")
             mode, data = item
             if mode != "messages":
                 continue
@@ -159,6 +169,8 @@ def build_supervisor_graph(
                     tc_id, tc_name = tc.get("id"), tc.get("name")
                     if not (tc_id and tc_name and tc_name in AGENT_MAP and tc_id not in dispatch):
                         continue
+                    if _step_budget_exhausted():
+                        raise RuntimeError("Agent 步骤数超限，已终止本轮对话")
                     if tc_name in DRAFT_TOOLS:
                         draft_invoked = True
                     dispatch[tc_id] = (time.perf_counter(), tc_name)
